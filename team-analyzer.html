@@ -26,6 +26,30 @@
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<style>
+/* Phone one-task-per-screen: compact team summary + named focused views. */
+.team-phone-context{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.team-phone-context>div{min-width:0;padding:7px 9px;border:1px solid var(--v-border);border-radius:10px;background:rgba(0,0,0,.16)}
+.team-phone-context span{display:block;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--v-text-3)}
+.team-phone-context strong{display:block;font-size:13px;line-height:1.3;color:var(--v-text);overflow-wrap:anywhere}
+.team-phone-dest-grid{display:grid}
+@media(max-width:767px){
+  #teamTabs{display:none!important}
+  #teamPhoneDests{margin:0 0 12px}
+  #teamPhoneFocusHead{display:none;margin:0 0 10px}
+  #teamPhoneFocusHead .m-view-head{margin-bottom:2px}
+  main.team-phone-landing #teamPhoneFocusHead{display:none!important}
+  main.team-phone-focus #teamPhoneFocusHead{display:block}
+  main.team-phone-landing [data-tab]{display:none!important}
+  main.team-phone-focus #singleCard,
+  main.team-phone-focus #teamPhoneDests,
+  main.team-phone-focus #teamWorkflow{display:none!important}
+  #teamWorkflow .vault-btn{min-height:44px;display:inline-flex;align-items:center}
+}
+@media(min-width:768px){
+  #teamPhoneDests,#teamPhoneFocusHead,.team-phone-context{display:none!important}
+}
+</style>
 </head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
@@ -44,8 +68,22 @@
   </div>
 
   <!-- The team's header stays above the tabs; one section at a time below (2026-10-23). -->
-  <section id="singleCard" class="mb-4"></section><nav id="teamWorkflow" aria-label="Actions for selected team" class="flex flex-wrap gap-2 mb-4"></nav>
+  <section id="singleCard" class="mb-4"></section>
+  <nav id="teamPhoneDests" class="m-phone-only" aria-label="Team destinations">
+    <div class="m-dest-grid">
+      <button type="button" class="m-dest is-primary" data-team-phone-go="overview"><strong>Overview</strong><small>Direction, needs and trade partners</small></button>
+      <button type="button" class="m-dest" data-team-phone-go="roster"><strong>Roster</strong><small>Players, picks and depth</small></button>
+      <button type="button" class="m-dest" data-team-phone-go="season"><strong>This season</strong><small>Schedule, luck and what-if</small></button>
+      <button type="button" class="m-dest" data-team-phone-go="trades"><strong>Trade results</strong><small>Graded deals and covered outcomes</small></button>
+      <button type="button" class="m-dest" data-team-phone-go="future"><strong>Future plan</strong><small>Contention window and picks</small></button>
+    </div>
+  </nav>
+  <nav id="teamWorkflow" aria-label="Actions for selected team" class="flex flex-wrap gap-2 mb-4"></nav>
   <div id="teamTabs" role="tablist" aria-label="Team sections" class="flex flex-wrap gap-1.5 mb-4 scroll-mt-4"></div>
+  <div id="teamPhoneFocusHead" class="m-phone-only">
+    <div class="m-view-head"><button type="button" class="m-back" id="teamPhoneBack">← Back to overview</button><span id="teamPhoneFocusTeam" class="m-note"></span></div>
+    <h2 id="teamPhoneFocusTitle" class="m-section-head"></h2>
+  </div>
   <section data-tab="overview" role="tabpanel" id="overviewCard" class="mb-10"></section>
   <section data-tab="roster" role="tabpanel" id="rosterCard" class="hidden card rounded-vault p-6 mb-10"></section>
   <section data-tab="season" role="tabpanel" id="seasonExtras" class="hidden mb-4 [&>*:first-child]:mt-0"></section>
@@ -90,16 +128,77 @@ function renderSeason(rosterId) {
    Overview, Roster, This season, Contend or rebuild: one at a time, in the address
    (#roster…) so a link opens on it, and remembered in this browser. */
 const TEAM_TABS = [['overview', 'Overview'], ['roster', 'Roster'], ['season', 'This season'], ['trades','Trade results'], ['future', 'Future plan']];
-function showTab(key) {
-  if (!TEAM_TABS.some(([k]) => k === key)) key = 'overview';
-  document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('hidden', el.dataset.tab !== key));
-  $('#singleCard').classList.toggle('tiles-off', key !== 'overview');
-  $('#teamTabs').innerHTML = TEAM_TABS.map(([k, label]) => `<button role="tab" aria-selected="${k === key}" onclick="showTab('${k}')" class="whitespace-nowrap text-[13px] px-3 sm:px-3.5 py-2 rounded-lg border transition-colors ${k === key ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-300 hover:text-white hover:border-white/20'}">${label}</button>`).join('');
-  if(key==='trades'&&shownTeam)renderTeamTradePerformance(shownTeam);
-  try { localStorage.setItem('vault_team_tab', key); } catch {}
-  const u = new URL(location.href); u.hash = key === 'overview' ? '' : key; history.replaceState(null, '', u);
+const teamIsPhone = () => matchMedia('(max-width:767px)').matches;
+let teamPhoneView = 'landing';
+const teamTabExists = key => TEAM_TABS.some(([k]) => k === key);
+function teamTabButtons(key) {
+  return TEAM_TABS.map(([k, label]) => `<button role="tab" aria-selected="${k === key}" onclick="showTab('${k}')" class="whitespace-nowrap text-[13px] px-3 sm:px-3.5 py-2 rounded-lg border transition-colors ${k === key ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-300 hover:text-white hover:border-white/20'}">${label}</button>`).join('');
 }
-window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+function teamHashKey() { const h = location.hash.slice(1); return teamTabExists(h) ? h : null; }
+function renderTeamFocusHead(view) {
+  const title = document.getElementById('teamPhoneFocusTitle');
+  if (title) title.textContent = view === 'landing' ? '' : ((TEAM_TABS.find(([k]) => k === view) || [])[1] || '');
+  const team = document.getElementById('teamPhoneFocusTeam');
+  if (team) team.textContent = shownTeam ? shownTeam.teamName : '';
+}
+function applyTeamView(key, opts) {
+  opts = opts || {};
+  const phone = teamIsPhone();
+  if (phone) {
+    // Phone landing is the compact team summary + named destinations; tabs open as focused views.
+    const view = teamTabExists(key) ? key : 'landing';
+    teamPhoneView = view;
+    const main = document.querySelector('main');
+    if (main) { main.classList.toggle('team-phone-landing', view === 'landing'); main.classList.toggle('team-phone-focus', view !== 'landing'); }
+    document.querySelectorAll('[data-tab]').forEach(el => { el.classList.toggle('hidden', view === 'landing' || el.dataset.tab !== view); });
+    const effective = view === 'landing' ? 'overview' : view;
+    $('#singleCard').classList.toggle('tiles-off', effective !== 'overview');
+    $('#teamTabs').innerHTML = teamTabButtons(effective);
+    renderTeamFocusHead(view);
+    if (effective === 'trades' && shownTeam) renderTeamTradePerformance(shownTeam);
+    if (view !== 'landing') { try { localStorage.setItem('vault_team_tab', view); } catch {} }
+    if (!opts.fromHistory) {
+      const url = new URL(location.href); url.hash = view === 'landing' ? '' : view;
+      if (opts.push) history.pushState(view === 'landing' ? null : { vaultTeamView: view }, '', url);
+      else history.replaceState(view === 'landing' ? null : { vaultTeamView: view }, '', url);
+    }
+    return;
+  }
+  // Desktop keeps the deployed one-tab-at-a-time workspace and URL/hash behavior.
+  const view = teamTabExists(key) ? key : 'overview';
+  teamPhoneView = view;
+  const main = document.querySelector('main'); if (main) main.classList.remove('team-phone-landing', 'team-phone-focus');
+  document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('hidden', el.dataset.tab !== view));
+  $('#singleCard').classList.toggle('tiles-off', view !== 'overview');
+  $('#teamTabs').innerHTML = teamTabButtons(view);
+  if (view === 'trades' && shownTeam) renderTeamTradePerformance(shownTeam);
+  try { localStorage.setItem('vault_team_tab', view); } catch {}
+  if (!opts.fromHistory) { const u = new URL(location.href); u.hash = view === 'overview' ? '' : view; history.replaceState(null, '', u); }
+}
+function showTab(key) { applyTeamView(key, { push: true }); }
+function syncTeamFromLocation() {
+  const hashKey = teamHashKey();
+  if (teamIsPhone()) {
+    applyTeamView(hashKey || 'landing', { fromHistory: true });
+  } else {
+    const key = hashKey || (() => { try { return localStorage.getItem('vault_team_tab'); } catch { return null; } })() || 'overview';
+    applyTeamView(key, {});
+  }
+}
+window.addEventListener('hashchange', syncTeamFromLocation);
+window.addEventListener('popstate', syncTeamFromLocation);
+document.getElementById('teamPhoneDests').querySelectorAll('[data-team-phone-go]').forEach(b => b.addEventListener('click', () => {
+  applyTeamView(b.dataset.teamPhoneGo, { push: true });
+  window.scrollTo(0, 0);
+}));
+document.getElementById('teamPhoneBack').addEventListener('click', () => {
+  const st = history.state;
+  if (st && st.vaultTeamView) { history.back(); return; }
+  const url = new URL(location.href); url.hash = '';
+  history.replaceState(null, '', url);
+  applyTeamView('landing', { fromHistory: true });
+  window.scrollTo(0, 0);
+});
 const pctText = v => !Number.isFinite(v) ? "—" : (v > 0 && v < 1 ? '<1' : v > 99 && v < 100 ? '>99' : Math.round(v)) + '%';
 
 // Overview's first card: one line from This season and one from Contend or rebuild?,
@@ -211,6 +310,7 @@ function statTile(label, val, display, all, key, rosterId, higherIsBetter, title
 function renderSingle(t) {
   if (!t) return;
   shownTeam = t; suggestion = null;
+  const focusTeam = document.getElementById('teamPhoneFocusTeam'); if (focusTeam) focusTeam.textContent = t.teamName;
   const teamAction=(page,params,label)=>{const u=new URL(Vault.linkTo(page),location.href);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));return '<a class="vault-btn vault-btn-muted" href="'+Vault.escapeHtml(u.href)+'">'+label+'</a>';};
   $('#teamWorkflow').innerHTML=teamAction('trade_grades.html',{team:t.rosterId},'Trade grades')+teamAction('managers.html',{team:t.rosterId},'Manager record')+teamAction('activity.html',{team:t.rosterId},'Transactions')+(String(t.rosterId)!==String(Vault.getMyTeamId(Vault.getLeagueId()))?teamAction('trade.html',{coach:'team',with:t.rosterId},'Build a trade'):'');
   if(location.hash==='#trades')renderTeamTradePerformance(t);
@@ -268,6 +368,10 @@ function renderSingle(t) {
         <p class="text-[12px] text-zinc-400">${[t.username ? '@' + Vault.escapeHtml(t.username) : '', `#${t.rank} of ${all.length} in value`, t.record ? `${t.record.wins}-${t.record.losses}${t.record.ties ? '-' + t.record.ties : ''}` : '', Number.isFinite(t.playoffPct) ? `${pctText(t.playoffPct)} playoff odds` : ''].filter(Boolean).join(' · ')}</p>
       </div>
       <span title="${Vault.escapeHtml(Vault.archetypeDescription(t))}" class="shrink-0 px-3 py-1.5 rounded-full text-[12px] border bg-gradient-to-r ${t.archCls}">${t.arch}</span>
+    </div>
+    <div class="m-phone-only team-phone-context">
+      <div><span>Direction</span><strong>${esc(direction)}${t.playoffEliminated === true ? ' · Eliminated' : ''}</strong></div>
+      <div><span>Needs</span><strong>${esc((profile.needs || []).slice(0, 4).join(', ') || 'None flagged')}</strong></div>
     </div>
     <div class="[.tiles-off_&]:max-sm:hidden mt-4">
       <div class="grid grid-cols-3 gap-2 sm:gap-4">${[0,2,5].map(i=>statTiles[i]).join('')}</div>
@@ -527,7 +631,7 @@ function windowChart(t, all) {
 }
 
 
-showTab(location.hash.slice(1) || (() => { try { return localStorage.getItem('vault_team_tab'); } catch { return null; } })() || 'overview');
+syncTeamFromLocation();
 const syncConstructionScrollHint = () => { const box = document.getElementById('constructionProfile'); if (box && window.DynastyIntelligence && DynastyIntelligence.syncScrollRegions) DynastyIntelligence.syncScrollRegions(box); };
 window.addEventListener('resize', syncConstructionScrollHint, { passive: true });
 if (typeof ResizeObserver !== 'undefined') { const cpWatch = document.getElementById('constructionProfile'); if (cpWatch) new ResizeObserver(syncConstructionScrollHint).observe(cpWatch); }

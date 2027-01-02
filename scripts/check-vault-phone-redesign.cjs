@@ -248,6 +248,7 @@ async function dockSafety(page) {
       await page.goto(origin + '/today.html?league_id=' + LID + '&team=1', { waitUntil: 'domcontentloaded' });
       await page.locator('#body:not(.hidden)').waitFor({ timeout: 30000 });
       await page.locator('#weeklyProduction svg').waitFor({ timeout: 20000 });
+      await page.waitForFunction(() => /6,847/.test(document.getElementById('wpScoreNote')?.innerText || ''), null, { timeout: 15000 });
       await page.waitForTimeout(500);
       await navChecks(page, width, 'League');
       const league = await page.evaluate(() => {
@@ -256,32 +257,45 @@ async function dockSafety(page) {
         const bars = [...document.querySelectorAll('#weeklyProduction .wp-plot rect')].map(r => r.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
         const navEl = document.querySelector('.vn-bar'), nvr = navEl?.getBoundingClientRect();
         const navTop = nvr && nvr.height > 2 ? Math.round(nvr.top) : innerHeight;
+        const linksEl = document.getElementById('leagueLinks'), lr = linksEl?.getBoundingClientRect();
         return {
-          title: q('#title'), kicker: q('#leagueKicker'), status: q('#status'), tiles: q('#tiles'),
+          title: q('#title'), kicker: q('#leagueKicker'), status: q('#status'), tiles: q('#tiles'), note: q('#wpScoreNote'),
           chart: q('#weeklyProduction'), chartRect: cr ? { top: Math.round(cr.top), bottom: Math.round(cr.bottom) } : null,
           bars: bars.length, chartText: q('#weeklyProduction'), height: innerHeight, navTop,
+          pageHeight: document.documentElement.scrollHeight,
+          linksBottom: lr ? Math.round(lr.bottom + scrollY) : null, linkCount: linksEl ? linksEl.querySelectorAll('a').length : 0,
+          oldDashboardVisible: ['.dashboard-toolbar', '.dash-workspace', '#sinceVisit', '#coachLauncher'].filter(sel => { const el = document.querySelector(sel); return !!(el && el.offsetParent); }),
           links: ['linkTeamOverview', 'linkManagers', 'linkStandings', 'linkDraft'].map(id => { const el = document.getElementById(id), r = el?.getBoundingClientRect(); return { id, text: q('#' + id), href: el?.getAttribute('href') || '', top: r ? Math.round(r.top + scrollY) : null, scrollToReveal: r ? Math.max(0, Math.round(r.bottom + scrollY - navTop)) : null }; }),
           scrollY: Math.round(scrollY), overflow: document.documentElement.scrollWidth - innerWidth
         };
       });
-      run.checks.A = { firstScreen: { scrollY: league.scrollY, height: league.height, chartRect: league.chartRect, navTop: league.navTop, bars: league.bars, scrollToShowChart: Math.max(0, Math.round((league.chartRect?.bottom || 0) - league.navTop)) }, links: league.links };
+      run.checks.A = { firstScreen: { scrollY: league.scrollY, height: league.height, pageHeight: league.pageHeight, chartRect: league.chartRect, navTop: league.navTop, bars: league.bars, scrollToShowChart: Math.max(0, Math.round((league.chartRect?.bottom || 0) - league.navTop)) }, links: league.links };
       assert.match(league.kicker, /League .*Vault Audit Fixture Dynasty/i);
       assert.equal(league.title, 'Skat Pack');
       assert.match(league.status, /Vault Audit Fixture Dynasty.*selected team/);
       assert.match(league.tiles, new RegExp('Team record ' + expectedRecord, 'i'));
       assert.match(league.tiles, /Roster value [1-9][\d,]*/i);
       assert.match(league.tiles, /1st of 10\b/i);
+      // Scoring labels use the correct source: season points / regular weeks with scores, not decisions.
+      assert.match(league.tiles, /489\.1 PPG/);
+      assert.match(league.tiles, /14 regular weeks \(W1–W14\)/);
+      assert.match(league.note, /PPG: 6,847 pts ÷ 14 regular weeks \(W1–W14\), not 14 H2H \+ median decisions/);
+      assert.match(league.note, /Chart avg: 18 scored weeks \(W1–W18\)/);
       assert.ok(league.bars >= 2, 'inline weekly production chart bars');
       assert.match(league.chartText, /Weekly production/i);
       assert.match(league.chartText, /season average/i);
       assert.ok(league.chartRect.top >= 0 && league.chartRect.bottom <= league.navTop + 1, 'chart fully visible in the first screen above the bottom navigation without scrolling: ' + JSON.stringify({ chart: league.chartRect, navTop: league.navTop }));
-      // Full season is the default view: all 18 recorded weeks fit without horizontal scroll and every week is inspectable.
-      assert.equal(await page.locator('#weeklyProduction [data-wp-bar]').count(), 18, 'full-season default shows every recorded week');
+      // Phone League ends after the overview and exactly four shortcuts; the old dashboard is not appended below.
+      assert.equal(league.linkCount, 4, 'exactly four League destinations');
+      assert.deepEqual(league.oldDashboardVisible, [], 'old dashboard tabs, workspace and duplicate links are hidden on phones');
+      assert.ok(league.pageHeight - league.linksBottom <= 130, 'page ends after the four shortcuts and bottom padding: ' + JSON.stringify({ pageHeight: league.pageHeight, linksBottom: league.linksBottom }));
+      // Full season is the default view: all 18 scored fixture weeks fit without horizontal scroll and every week is inspectable.
+      assert.equal(await page.locator('#weeklyProduction [data-wp-bar]').count(), 18, 'full-season default shows every scored week');
       assert.equal(await page.locator('#weeklyProduction [data-wp-range="all"]').getAttribute('aria-pressed'), 'true');
       assert.equal(await page.locator('#weeklyProduction [data-wp-range="last6"]').getAttribute('aria-pressed'), 'false');
-      assert.ok(league.chartText.includes('Showing Full season (W1–W18) · 18 recorded weeks · Season average ' + expectedAverage + ' pts'), league.chartText);
+      assert.ok(league.chartText.includes('Showing Full season (W1–W18) · 18 weeks with scores · Season average ' + expectedAverage + ' pts'), league.chartText);
       assert.ok(league.chartText.includes('Season avg ' + expectedAverage), league.chartText);
-      assert.equal(await page.locator('#wpWeekSelect option').count(), 19, 'week inspector lists all 18 weeks');
+      assert.equal(await page.locator('#wpWeekSelect option').count(), 19, 'week inspector lists all 18 scored weeks');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'no horizontal scroll with full season at ' + width);
       for (let i = 0; i < 18; i++) {
         await page.locator('#wpWeekSelect').selectOption(String(i));
@@ -289,7 +303,7 @@ async function dockSafety(page) {
       }
       await page.locator('[data-wp-range="last6"]').click();
       assert.equal(await page.locator('#weeklyProduction [data-wp-bar]').count(), 6, 'recent toggle shows 6 weeks');
-      assert.match(norm(await page.locator('#weeklyProduction .ds-chart-sub').innerText()), /Recent weeks \(W13–W18\) · last 6 of 18 recorded weeks/i);
+      assert.match(norm(await page.locator('#weeklyProduction .ds-chart-sub').innerText()), /Recent weeks \(W13–W18\) · last 6 of 18 weeks with scores/i);
       assert.equal(await page.locator('#wpWeekSelect option').count(), 7);
       if (width === 390) await shot('after-league-last6');
       await page.locator('[data-wp-range="all"]').click();
@@ -313,7 +327,7 @@ async function dockSafety(page) {
       if (width === 390) await shot('after-league-draft-upcoming');
       fixture.drafts[0].status = 'complete';
 
-      // Managers inside League: record + takeaway + inline chart first, Sent/Received together.
+      // Managers inside League: compact selected-manager summary + chart; full report and trades are destinations.
       await page.goto(origin + '/today.html?league_id=' + LID + '&team=1', { waitUntil: 'domcontentloaded' });
       await page.locator('#body:not(.hidden)').waitFor({ timeout: 30000 });
       await navChecks(page, width, 'League');
@@ -321,30 +335,71 @@ async function dockSafety(page) {
       await page.locator('#linkManagers').click();
       await page.waitForURL('**/managers.html?**');
       await page.locator('.manager-brief').waitFor({ timeout: 45000 });
-      await page.locator('#tradeEvidence:not(.hidden)').waitFor({ timeout: 45000 });
+      await page.locator('#tradeEvidence:not(.hidden)').waitFor({ state: 'attached', timeout: 45000 });
       await page.waitForTimeout(500);
       await navChecks(page, width, 'League');
       const managers = await page.evaluate(() => {
         const brief = document.querySelector('.manager-brief'), ev = document.getElementById('tradeEvidence');
-        return { text: brief?.innerText.replace(/\s+/g, ' ').slice(0, 500), briefTop: brief?.getBoundingClientRect().top + scrollY, evTop: ev?.getBoundingClientRect().top + scrollY,
-          chart: !!brief?.querySelector('.manager-chart-svg'), recent: [...brief.querySelectorAll('.manager-recent-trade')].slice(0, 2).map(r => r.innerText.replace(/\s+/g, ' ').slice(0, 220)),
-          sent: brief.querySelectorAll('.mrt-label.is-sent').length, received: brief.querySelectorAll('.mrt-label.is-received').length,
-          viewTrade: brief.querySelectorAll('.mrt-action.is-primary').length, follow: [...brief.querySelectorAll('.mrt-action')].filter(a => /Follow assets/.test(a.innerText)).length };
+        return { text: brief?.innerText.replace(/\s+/g, ' ').slice(0, 700), briefTop: brief?.getBoundingClientRect().top + scrollY,
+          chart: !!brief?.querySelector('.manager-chart-svg'),
+          evVisible: !!(ev && ev.offsetParent),
+          legacyVisible: ['#assetLifecycleExplorer', '#managerMarketDetails', '#managerShortcuts', '#summary', '#tradeEvidence', '.manager-desktop-scorecard'].filter(sel => { const el = document.querySelector(sel); return !!(el && el.offsetParent); }),
+          dests: [...document.querySelectorAll('[data-mp-dest]')].map(b => ({ key: b.dataset.mpDest, text: b.innerText.replace(/\s+/g, ' ').trim() })) };
       });
       run.checks.managers = managers;
       assert.match(managers.text, /Manager overview/i);
       assert.match(managers.text, /Skat Pack/);
       assert.ok(managers.text.includes(expectedRecord), 'manager summary shows fixture record');
       assert.match(managers.text, /Allocated trade win impact/i);
-      assert.ok(managers.briefTop < managers.evTop, 'manager overview appears before the league evidence strip');
       // The basic fixture has no covered trade weeks: the brief must say the chart and win impact are unavailable, never zero.
       assert.match(managers.text, /Chart unavailable: no season has covered trade weeks yet/i);
       assert.match(managers.text, /Missing outcomes are not shown as zero/i);
       assert.match(managers.text, /Unavailable/i);
-      assert.ok(managers.sent > 0 && managers.received > 0, 'Sent and Received shown together');
-      assert.ok(managers.viewTrade > 0, 'View trade shown beside recent trade');
-      assert.ok(managers.follow > 0, 'Follow assets shown beside recent trade');
+      // One tap on a manager opens only the summary; the whole report is not revealed on arrival.
+      assert.equal(managers.evVisible, false, 'league evidence is not appended to the manager phone landing');
+      assert.deepEqual(managers.legacyVisible, [], 'old manager report sections stay hidden on the landing');
+      assert.deepEqual(managers.dests.map(d => d.key), ['trades', 'results', 'roster', 'evidence']);
       await shot('after-managers');
+
+      // Trades destination: Sent and Received shown together, with View trade and Follow assets.
+      await page.locator('[data-mp-dest="trades"]').click();
+      const mgrTradesPanel = page.locator('.mp-panel[data-mp-panel="trades"]');
+      await mgrTradesPanel.waitFor({ state: 'visible', timeout: 15000 });
+      await page.waitForTimeout(300);
+      const managerTrades = await page.evaluate(() => ({
+        sent: document.querySelectorAll('.mp-panel[data-mp-panel="trades"] .mrt-label.is-sent').length,
+        received: document.querySelectorAll('.mp-panel[data-mp-panel="trades"] .mrt-label.is-received').length,
+        viewTrade: document.querySelectorAll('.mp-panel[data-mp-panel="trades"] .mrt-action.is-primary').length,
+        follow: [...document.querySelectorAll('.mp-panel[data-mp-panel="trades"] .mrt-action')].filter(a => /Follow assets/.test(a.innerText)).length,
+        briefVisible: !!document.querySelector('.manager-brief')?.offsetParent
+      }));
+      run.checks.managerTrades = managerTrades;
+      assert.ok(managerTrades.sent > 0 && managerTrades.received > 0, 'Sent and Received shown together in manager Trades');
+      assert.ok(managerTrades.viewTrade > 0, 'View trade shown beside manager trade');
+      assert.ok(managerTrades.follow > 0, 'Follow assets shown beside manager trade');
+      assert.equal(managerTrades.briefVisible, false, 'manager summary yields to the focused Trades view');
+      if (width === 390) await shot('after-managers-trades');
+      await mgrTradesPanel.locator('.m-back').click();
+      await page.waitForTimeout(450);
+      assert.ok(await page.locator('.manager-brief').isVisible(), 'Back from Trades restores the manager summary');
+
+      // Results and Evidence are focused destinations too; Back always returns to the summary.
+      await page.locator('[data-mp-dest="results"]').click();
+      const mgrResultsPanel = page.locator('.mp-panel[data-mp-panel="results"]');
+      await mgrResultsPanel.waitFor({ state: 'visible', timeout: 15000 });
+      assert.ok(norm(await mgrResultsPanel.innerText()).length > 80, 'Results destination has manager report content');
+      await mgrResultsPanel.locator('.m-back').click();
+      await page.waitForTimeout(400);
+      await page.locator('[data-mp-dest="evidence"]').click();
+      const mgrEvidencePanel = page.locator('.mp-panel[data-mp-panel="evidence"]');
+      await mgrEvidencePanel.waitFor({ state: 'visible', timeout: 15000 });
+      await page.locator('#tradeEvidence').waitFor({ state: 'visible', timeout: 15000 });
+      assert.ok(await page.locator('#tradeEvidence').isVisible(), 'Evidence destination shows the full league evidence report');
+      assert.ok(await page.locator('#assetLifecycleExplorer').isVisible(), 'Evidence destination includes the lifecycle explorer');
+      await mgrEvidencePanel.locator('.m-back').click();
+      await page.waitForTimeout(450);
+      assert.ok(await page.locator('.manager-brief').isVisible(), 'Back from Evidence restores the manager summary');
+      assert.equal(await page.locator('#yourRecord .mp-panel:visible').count(), 0, 'no manager report panel remains open on the summary');
 
       // ---------- B. Trade chooser, calculator, Skattebo offer, replacement, Back ----------
       await page.goto(origin + '/today.html?league_id=' + LID + '&team=1', { waitUntil: 'domcontentloaded' });
@@ -364,6 +419,33 @@ async function dockSafety(page) {
       await page.locator('#buildTradeLink').click();
       await page.waitForURL('**/trade.html?**');
       await page.waitForFunction(() => document.getElementById('teamA')?.value === '1', null, { timeout: 30000 });
+      await page.waitForTimeout(500);
+      // Phone calculator arrival: offer action state first; the roster picker is a focused view, not appended.
+      const tradeLanding = await page.evaluate(() => ({
+        view: document.body.dataset.tradePhoneView, height: document.documentElement.scrollHeight,
+        pickerVisible: !!document.querySelector('.trade-picker')?.offsetParent,
+        actionsVisible: !!document.getElementById('tradePhoneOfferActions')?.offsetParent,
+        addA: document.getElementById('tradeAddA')?.innerText.trim(), addB: document.getElementById('tradeAddB')?.innerText.trim(),
+        dockVisible: !!document.getElementById('verdictDock')?.offsetParent
+      }));
+      run.checks.B.landing = tradeLanding;
+      assert.equal(tradeLanding.view, 'offer');
+      assert.equal(tradeLanding.pickerVisible, false, 'roster picker is not appended to the offer landing');
+      assert.equal(tradeLanding.actionsVisible, true, 'offer actions are visible on arrival');
+      assert.equal(tradeLanding.addA, 'Add your assets');
+      assert.equal(tradeLanding.addB, 'Choose a trade partner');
+      assert.equal(tradeLanding.dockVisible, false, 'floating verdict dock is not shown over the phone calculator');
+      assert.ok(tradeLanding.height <= 900, 'empty phone calculator lands in about one screen: ' + tradeLanding.height);
+
+      // Focused picker: choose partner and add the incoming asset.
+      await page.locator('#tradeAddB').click();
+      await page.waitForTimeout(350);
+      assert.equal(await page.evaluate(() => location.hash), '#add-b');
+      assert.equal(await page.evaluate(() => document.body.dataset.tradePhoneView), 'add-b');
+      assert.ok(await page.locator('.trade-picker').isVisible(), 'focused roster picker opens for their assets');
+      assert.ok(await page.locator('#rosterPanelB').isVisible());
+      assert.ok(await page.locator('#rosterPanelA').isHidden(), 'only the active team roster is shown');
+      assert.ok(await page.locator('#tradePhoneOfferActions').isHidden(), 'offer actions yield to the focused picker');
       const partner = page.getByRole('combobox', { name: 'Trade partner' });
       await partner.waitFor({ state: 'visible', timeout: 30000 });
       await partner.click(); await partner.fill('Salt Factory'); await page.waitForTimeout(300); await partner.press('Enter');
@@ -374,8 +456,13 @@ async function dockSafety(page) {
       await page.waitForFunction(() => /Cam Skattebo/.test(document.getElementById('tradePackage')?.innerText || ''), null, { timeout: 8000 });
       assert.equal(await page.locator('#rosterSearchB').inputValue(), 'Skattebo', 'partner search stays active');
       assert.match(norm(await page.locator('#playersB .trade-pinned-group').innerText()), /Skattebo/);
-      // Change an asset under the active search filter: add, replace, keep selected visible.
-      await page.locator('#rosterSearchA').scrollIntoViewIfNeeded();
+
+      // Focused picker: switch to your assets; per-team search, filters and pinned selection stay intact.
+      await page.locator('#tradePickerPhoneBar [data-pick-side="A"]').click(); await page.waitForTimeout(350);
+      assert.equal(await page.evaluate(() => location.hash), '#add-a');
+      assert.equal(await page.evaluate(() => document.body.dataset.tradePhoneView), 'add-a');
+      assert.ok(await page.locator('#rosterPanelA').isVisible());
+      assert.ok(await page.locator('#rosterPanelB').isHidden());
       await page.locator('#rosterSearchA').fill('2027'); await page.waitForTimeout(500);
       const firstPick = page.locator('#playersA > [data-asset-row]').filter({ hasText: '2027' }).first();
       const firstKey = await firstPick.getAttribute('data-asset-row');
@@ -401,35 +488,64 @@ async function dockSafety(page) {
       assert.match(pkgText, new RegExp(secondName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
       assert.equal(await page.locator('#playersA .trade-pinned-group [data-asset-row]').getAttribute('data-asset-row'), secondKey, 'only the replacement key remains selected');
       assert.ok(await page.locator('#playersA .trade-pinned-group').isVisible());
-      // Live result stays in reach in flow and never collides with controls/nav/focus.
+      // Live result stays in reach in flow above the pinned selection while adding assets.
+      await page.locator('#rosterSearchA').scrollIntoViewIfNeeded(); await page.locator('#playersA .trade-pinned-group').scrollIntoViewIfNeeded(); await page.waitForTimeout(250);
       const inline = await page.evaluate(() => {
-        const a = document.getElementById('rosterVerdictA'), b = document.getElementById('rosterVerdictB');
+        const a = document.getElementById('rosterVerdictA');
         const r = a?.getBoundingClientRect(), pr = document.querySelector('#playersA .trade-pinned-group')?.getBoundingClientRect(), sr = document.getElementById('rosterSearchA')?.getBoundingClientRect();
-        return { aText: a?.innerText.replace(/\s+/g, ' ').trim(), bText: b?.innerText.replace(/\s+/g, ' ').trim(), visible: !!a && !a.classList.contains('hidden') && r.height > 0, rect: r ? { top: Math.round(r.top), bottom: Math.round(r.bottom), docTop: Math.round(r.top + scrollY) } : null, scrollY: Math.round(scrollY), beforePinned: !!(r && pr && r.bottom <= pr.top + 2), belowSearch: !!(r && sr && r.top >= sr.bottom - 2), inView: !!r && r.top >= 0 && r.bottom <= innerHeight };
+        return { aText: a?.innerText.replace(/\s+/g, ' ').trim(), visible: !!a && !a.classList.contains('hidden') && !!a.offsetParent && r.height > 0, rect: r ? { top: Math.round(r.top), bottom: Math.round(r.bottom), docTop: Math.round(r.top + scrollY) } : null, scrollY: Math.round(scrollY), beforePinned: !!(r && pr && r.bottom <= pr.top + 2), belowSearch: !!(r && sr && r.top >= sr.bottom - 2), inView: !!r && r.top >= 0 && r.bottom <= innerHeight };
       });
       run.checks.B.result = { ...inline, scrollDistanceToResult: inline.inView ? 0 : (inline.rect ? Math.max(0, inline.rect.docTop - inline.scrollY) : null) };
-      if (width < 768) {
-        assert.ok(inline.visible && /for skat pack/i.test(inline.aText) && /for salt factory/i.test(inline.aText) && /verdict\s*&\s*why/i.test(inline.aText), 'inline live result visible near selected asset: ' + JSON.stringify(inline));
-        assert.equal(inline.aText, inline.bText, 'same live result in both roster panels');
-        assert.ok(inline.beforePinned && inline.belowSearch, 'inline result sits between search and pinned selection in normal flow');
-        assert.ok(inline.inView, 'live result in view after the replacement tap: ' + JSON.stringify(inline.rect));
-      } else {
-        assert.equal(inline.visible, false, 'desktop uses the verdict tile in the trade bar, not the phone inline strip');
-        assert.ok(await page.locator('#forYou').isVisible(), 'desktop live verdict visible');
-        assert.match(norm(await page.locator('#forYou').innerText()), /For Skat Pack/i);
-      }
-      const dockChecks = [];
-      for (const y of [0, 400, 1200, 3000, 6000, 100000]) {
-        await page.evaluate(yy => window.scrollTo(0, yy), y); await page.waitForTimeout(180);
-        await page.locator('#rosterSearchA').focus(); await page.waitForTimeout(120);
-        dockChecks.push(await dockSafety(page));
-      }
-      run.checks.B.dock = dockChecks;
-      // The collision guarantee is for the phone layout; on desktop the compact dock is an existing bottom-centred shortcut and content scrolls under it.
-      if (width < 768) for (const d of dockChecks) assert.ok(d.ok, 'verdict dock covers a control/nav/focus: ' + JSON.stringify(d));
-      await page.locator('#rosterSearchA').scrollIntoViewIfNeeded(); await page.locator('#playersA .trade-pinned-group').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
-      await shot('after-trade-calculator');
+      assert.ok(inline.visible && /for skat pack/i.test(inline.aText) && /for salt factory/i.test(inline.aText) && /verdict\s*&\s*why/i.test(inline.aText), 'inline live result visible near selected asset: ' + JSON.stringify(inline));
+      assert.ok(inline.beforePinned && inline.belowSearch, 'inline result sits between search and pinned selection in normal flow');
+      if (width === 390) await shot('after-trade-picker');
+      // The floating dock is hidden on phones; bottom tabs never cover the picker bar or focused search.
+      const pickerDock = await dockSafety(page);
+      run.checks.B.dock = [pickerDock];
+      assert.ok(pickerDock.ok, 'verdict dock covers a control/nav/focus in picker: ' + JSON.stringify(pickerDock));
+
+      // Back from the picker lands on the offer with the Overall result visible together; Why this grade? stays beside the result.
+      await page.locator('#tradePickerBack').click(); await page.waitForTimeout(700);
+      const backOffer = await page.evaluate(() => {
+        const rect = sel => { const el = document.querySelector(sel), r = el?.getBoundingClientRect(); return r ? { top: Math.round(r.top), bottom: Math.round(r.bottom) } : null; };
+        return { hash: location.hash, view: document.body.dataset.tradePhoneView, pkg: rect('#tradePackage'), overall: rect('[data-strategic-bar="Overall"]'), nav: rect('.vn-bar'), pickerVisible: !!document.querySelector('.trade-picker')?.offsetParent,
+          whyHeading: document.querySelector('.tp-why-heading')?.innerText.trim() || '', packageText: document.getElementById('tradePackage')?.innerText.replace(/\s+/g, ' ').trim() || '', scrollY: Math.round(scrollY) };
+      });
+      run.checks.B.backToOffer = { ...backOffer, packageText: backOffer.packageText.slice(0, 180) };
+      assert.equal(backOffer.hash, '');
+      assert.equal(backOffer.view, 'offer');
+      assert.equal(backOffer.pickerVisible, false, 'picker closes on Back');
+      assert.ok(backOffer.pkg && backOffer.pkg.top >= -2, 'offer is at the top of the landing view');
+      assert.ok(backOffer.overall && backOffer.overall.top > backOffer.pkg.bottom && backOffer.overall.top < backOffer.nav.top, 'offer and Overall result are visible together after Back: ' + JSON.stringify(backOffer));
+      assert.equal(backOffer.whyHeading, 'Why this grade?');
+      assert.ok(backOffer.packageText.includes('Cam Skattebo') && backOffer.packageText.includes(secondName));
+      await shot('after-trade-offer');
+      // Browser Back from the picker URL also restores the offer with the result visible.
+      await page.locator('#tradeAddA').click(); await page.waitForTimeout(350);
+      assert.equal(await page.evaluate(() => location.hash), '#add-a');
+      await page.goBack(); await page.waitForTimeout(650);
+      const browserBack = await page.evaluate(() => { const nav = document.querySelector('.vn-bar')?.getBoundingClientRect(), overall = document.querySelector('[data-strategic-bar="Overall"]')?.getBoundingClientRect(); return { hash: location.hash, view: document.body.dataset.tradePhoneView, overallTop: overall ? Math.round(overall.top) : null, navTop: nav ? Math.round(nav.top) : null }; });
+      run.checks.B.browserBackFromPicker = browserBack;
+      assert.equal(browserBack.hash, ''); assert.equal(browserBack.view, 'offer');
+      assert.ok(browserBack.overallTop != null && browserBack.overallTop < browserBack.navTop, 'browser Back also lands on offer with result visible: ' + JSON.stringify(browserBack));
+
+      // Secondary view: full calculations, team plans and observed evidence live in the named Price & evidence view.
+      await page.locator('#tradeTabs [data-tt="details"]').click(); await page.waitForTimeout(500);
+      const details = await page.evaluate(() => ({
+        visible: !!document.getElementById('tradeDetails')?.offsetParent,
+        deepParent: document.getElementById('tradeDeepReport')?.parentElement?.id || '',
+        plansParent: document.getElementById('packageEvidence')?.parentElement?.id || '',
+        text: document.getElementById('tradeDetails')?.innerText.replace(/\s+/g, ' ').trim().slice(0, 200) || ''
+      }));
+      run.checks.B.evidenceView = details;
+      assert.equal(details.visible, true, 'Price & evidence view opens');
+      assert.equal(details.deepParent, 'tradePlansFocus', 'team plans moved into Price & evidence on phones');
+      assert.equal(details.plansParent, 'tradeEvidenceFocus', 'observed evidence moved into Price & evidence on phones');
+      assert.ok(details.text.length > 80);
+      await page.locator('#tradeTabs [data-tt="verdict"]').click(); await page.waitForTimeout(350);
+
       // Visit Players and return to the draft; saved offer resumes from the Trade chooser.
+      await page.evaluate(() => window.scrollTo(0, 0));
       const offerBefore = norm(await page.locator('#tradePackage').innerText());
       await goTab(page, 'Players', width);
       await page.waitForURL('**/players.html?**'); await page.waitForTimeout(600);
@@ -450,20 +566,53 @@ async function dockSafety(page) {
       await page.locator('#resumeOfferLink').click();
       await page.waitForURL('**/trade.html?**');
       await page.waitForFunction(() => /Cam Skattebo/.test(document.getElementById('tradePackage')?.innerText || ''), null, { timeout: 20000 });
+      await page.waitForTimeout(500);
+      assert.equal(await page.evaluate(() => document.body.dataset.tradePhoneView), 'offer', 'resumed offer opens the phone offer view');
+      assert.equal(await page.locator('.trade-picker').isVisible(), false, 'resumed offer does not append both rosters');
+      assert.ok(await page.locator('#tradePhoneOfferActions').isVisible());
 
       // ---------- C/E. Trade Grades list and first-level trade explanation (fixture) ----------
       await page.goto(origin + '/trade_grades.html?league_id=' + LID, { waitUntil: 'domcontentloaded' });
-      await page.locator('#tradeEvidence:not(.hidden)').waitFor({ timeout: 45000 });
+      await page.locator('#tradeEvidence:not(.hidden)').waitFor({ state: 'attached', timeout: 45000 });
       await page.locator('#list > button').first().waitFor({ timeout: 45000 });
       await navChecks(page, width, 'Trade');
       const gradeList = await page.evaluate(() => {
         const card = document.querySelector('#list > button'), ev = document.getElementById('tradeEvidence');
-        return { takeaway: card?.querySelector('.grade-takeaway')?.innerText.replace(/\s+/g, ' ').trim() || '', card: card?.innerText.replace(/\s+/g, ' ').slice(0, 400) || '', cardTop: card?.getBoundingClientRect().top + scrollY, evTop: ev?.getBoundingClientRect().top + scrollY };
+        return { takeaway: card?.querySelector('.grade-takeaway')?.innerText.replace(/\s+/g, ' ').trim() || '', card: card?.innerText.replace(/\s+/g, ' ').slice(0, 400) || '', cardTop: card?.getBoundingClientRect().top + scrollY,
+          evVisible: !!(ev && ev.offsetParent), evidenceBtnVisible: !!document.getElementById('phoneEvidenceBtn')?.offsetParent, searchVisible: !!document.getElementById('leagueTradesSearch')?.offsetParent };
       });
       run.checks.C = gradeList;
       assert.match(gradeList.takeaway, /acquired .+ from .+ for /i, 'plain-language one-line takeaway: ' + gradeList.takeaway);
-      if (width < 768) assert.ok(gradeList.cardTop < gradeList.evTop, 'trade cards lead the mobile screen before league evidence');
+      assert.ok(gradeList.cardTop > 0 && gradeList.cardTop < 1400, 'compact trade list leads the mobile screen: ' + gradeList.cardTop);
+      assert.equal(gradeList.searchVisible, true, 'search and filters are on the Trade Grades landing');
+      assert.equal(gradeList.evidenceBtnVisible, true, 'League evidence opens from a named button');
+      assert.equal(gradeList.evVisible, false, 'full league evidence is not appended to the phone trade list');
       await shot('after-grades');
+      // League evidence opens as a focused view; Back returns to the list with search/filters intact.
+      await page.locator('#phoneEvidenceBtn').click();
+      await page.waitForTimeout(450);
+      const evidenceView = await page.evaluate(() => ({
+        hash: location.hash, open: document.getElementById('gradesView')?.classList.contains('phone-evidence-open'),
+        evidenceVisible: !!document.getElementById('tradeEvidence')?.offsetParent,
+        listVisible: !!document.getElementById('list')?.offsetParent,
+        overviewVisible: !!document.getElementById('gradesOverview')?.offsetParent,
+        headVisible: !!document.getElementById('phoneEvidenceHead')?.offsetParent,
+        backText: document.getElementById('phoneEvidenceBack')?.innerText.trim() || ''
+      }));
+      run.checks.C.evidenceView = evidenceView;
+      assert.equal(evidenceView.hash, '#evidence');
+      assert.equal(evidenceView.open, true);
+      assert.equal(evidenceView.evidenceVisible, true, 'League evidence is visible in its focused view');
+      assert.equal(evidenceView.listVisible, false, 'trade list is not appended under the evidence view');
+      assert.equal(evidenceView.overviewVisible, true, 'evidence view starts with the league performance summary');
+      assert.equal(evidenceView.headVisible, true);
+      assert.match(evidenceView.backText, /Back to trades/);
+      if (width === 390) await shot('after-grades-evidence');
+      await page.locator('#phoneEvidenceBack').click();
+      await page.waitForTimeout(500);
+      assert.equal(await page.evaluate(() => location.hash), '', 'Back closes the evidence view');
+      assert.ok(await page.locator('#list').isVisible(), 'Back restores the trade list');
+      assert.equal(await page.locator('#tradeEvidence').isVisible(), false, 'evidence leaves the landing after Back');
       await page.locator('#list > button').first().click();
       await page.locator('#vaultPopupBody [data-grade-panel="overview"]').waitFor({ timeout: 20000 });
       await page.waitForTimeout(400);
@@ -532,13 +681,32 @@ async function dockSafety(page) {
       const dialog = page.getByRole('dialog', { name: 'Player card' });
       await dialog.waitFor({ timeout: 20000 });
       await page.waitForTimeout(600);
+      // Player profile: compact summary first; Stats opens as a focused in-card view with Back to Profile.
+      const profileView = await page.evaluate(() => ({
+        view: document.getElementById('playerCardBody')?.dataset.pcView || '',
+        statsVisible: !!document.querySelector('.pc-action-stats')?.offsetParent,
+        profileSummaryVisible: !!document.querySelector('#playerCardBody [data-pc-panel="profile"], #playerCardBody .pc-summary, #playerCardBody .pc-profile')?.offsetParent
+      }));
+      if (width === 390) await shot('after-player-card');
+      const statsBtn = dialog.locator('.pc-action-stats');
+      assert.equal(await statsBtn.count(), 1, 'Stats is the primary player profile action');
+      await statsBtn.click();
+      await page.waitForFunction(() => document.getElementById('playerCardBody')?.dataset.pcView === 'stats', null, { timeout: 10000 });
+      await page.waitForTimeout(350);
+      assert.ok(await page.locator('#playerCardBody[data-pc-view="stats"]').isVisible());
+      assert.equal(await page.locator('#pcPpgChart').isVisible(), true, 'Stats view shows the player chart');
+      if (width === 390) await shot('after-player-stats');
+      await dialog.locator('.pc-back-profile').click();
+      await page.waitForFunction(() => document.getElementById('playerCardBody')?.dataset.pcView === 'profile', null, { timeout: 10000 });
+      await page.waitForTimeout(350);
       const marketLink = dialog.getByRole('link', { name: 'Market information' });
       const historyLink = dialog.getByRole('link', { name: 'Asset history' });
       assert.equal(await marketLink.count(), 1); assert.equal(await historyLink.count(), 1);
+      assert.ok(await marketLink.isVisible(), 'Market information is visible from the player summary');
+      assert.ok(await historyLink.isVisible(), 'Asset history is visible from the player summary');
       const cardLinks = { market: await marketLink.getAttribute('href'), history: await historyLink.getAttribute('href') };
       assert.ok(cardLinks.market.includes('market.html?league_id=' + LID) && /[?&]p=/.test(cardLinks.market));
       assert.ok(cardLinks.history.includes('trade_grades.html?league_id=' + LID) && cardLinks.history.includes('section=lineage') && /[?&]asset=/.test(cardLinks.history) && cardLinks.history.includes('asset_name='));
-      if (width === 390) await shot('after-player-card');
       await marketLink.click();
       await page.waitForURL('**/market.html?**');
       await page.locator('#lookupBody').filter({ hasText: playerBefore.name.split(' ')[0] }).waitFor({ timeout: 30000 });
@@ -565,35 +733,50 @@ async function dockSafety(page) {
       assert.equal(afterBack.current, playerBefore.name, 'selected player stays highlighted');
       assert.match(afterBack.selected, new RegExp(playerBefore.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 
-      // Market overview + obvious lookup (fresh visit: clear the remembered tab left by the profile visit).
+      // Market overview + obvious lookup (fresh visit; phones land on lookup + short overview + destinations).
       await page.evaluate(() => { try { localStorage.removeItem('vault_market_tab'); } catch {} });
       await goTab(page, 'Market', width);
       await page.waitForURL('**/market.html?**');
-      // The desktop sidebar preserves a selected player (p=...) when crossing tools; open the overview tab explicitly for the Market overview check.
-      const overviewTab = page.locator('#marketTabs [role="tab"]').filter({ hasText: 'Market overview' });
-      await overviewTab.waitFor({ timeout: 30000 });
-      await overviewTab.click();
-      await page.locator('#allBody tr').first().waitFor({ timeout: 30000 });
+      await page.locator('#marketPhoneOverview').waitFor({ state: 'visible', timeout: 30000 });
       await navChecks(page, width, 'Market');
-      const market = await page.evaluate(() => ({
-        intro: document.querySelector('.vault-page-intro')?.innerText.replace(/\s+/g, ' ').trim(),
-        heading: document.querySelector('[data-tab="all"] h2')?.innerText.trim(),
-        lookupVisible: !!document.querySelector('input[role="combobox"][aria-label="Look up a player or pick"]')?.offsetParent,
-        lookupLabel: document.querySelector('input[role="combobox"][aria-label="Look up a player or pick"]')?.getAttribute('aria-label'),
-        lookupBox: (() => { const el = document.getElementById('marketLookupTop')?.closest('[data-field-box]'); const r = el?.getBoundingClientRect(); return r ? { h: Math.round(r.height), top: Math.round(r.top) } : null; })(),
-        lookupTop: Math.round(document.getElementById('marketLookupTop')?.closest('section')?.getBoundingClientRect().top + scrollY || 0),
-        tabsTop: Math.round(document.getElementById('marketTabs')?.getBoundingClientRect().top + scrollY || 0),
-        tabs: [...document.querySelectorAll('#marketTabs button')].map(b => b.innerText.trim()),
-        nudge: document.getElementById('marketNudge')?.innerText.replace(/\s+/g, ' ').trim().slice(0, 160) || ''
-      }));
+      const market = await page.evaluate(() => {
+        const ov = document.getElementById('marketPhoneOverview');
+        const input = document.querySelector('input[role="combobox"][aria-label="Look up a player or pick"]') || document.getElementById('marketLookupTop');
+        const box = input?.closest('[data-field-box]')?.getBoundingClientRect();
+        return {
+          intro: document.querySelector('.vault-page-intro')?.innerText.replace(/\s+/g, ' ').trim() || '',
+          lead: ov?.querySelector('.m-lead')?.innerText.replace(/\s+/g, ' ').trim() || '',
+          heading: ov?.querySelector('h2')?.innerText.trim() || '',
+          overviewVisible: !!ov?.offsetParent,
+          tabsVisible: !!document.getElementById('marketTabs')?.offsetParent,
+          lookupVisible: !!input?.offsetParent,
+          lookupBox: box ? { h: Math.round(box.height), top: Math.round(box.top) } : null,
+          lookupTop: Math.round(document.getElementById('marketLookupTop')?.closest('section')?.getBoundingClientRect().top + scrollY || 0),
+          destTop: Math.round((ov?.getBoundingClientRect().top || 0) + scrollY),
+          dests: [...(ov?.querySelectorAll('[data-market-go]') || [])].map(b => ({ key: b.dataset.marketGo, text: b.innerText.replace(/\s+/g, ' ').trim() })),
+          lookupPanelVisible: !!document.getElementById('lookupBody')?.offsetParent,
+          nudge: document.getElementById('marketNudge')?.innerText.replace(/\s+/g, ' ').trim().slice(0, 160) || '',
+          height: document.documentElement.scrollHeight, overflow: document.documentElement.scrollWidth - innerWidth
+        };
+      });
       run.checks.market = market;
       assert.match(market.intro, /what assets are worth, how prices have moved, and what comparable trades show/i);
-      assert.equal(market.heading, 'Market overview');
-      assert.ok(market.lookupVisible && market.lookupBox.h >= 44, 'obvious lookup control at least 44px tall');
-      assert.ok(market.lookupTop < market.tabsTop, 'lookup is above the market view tabs');
-      assert.ok(market.tabs.includes('Market overview'));
+      assert.match(market.lead, /Look up a player or pick above/i);
+      assert.equal(market.heading, 'Choose a market view');
+      assert.equal(market.overviewVisible, true, 'phone Market lands on the overview card');
+      assert.equal(market.tabsVisible, false, 'crowded desktop tab row is hidden on phones');
+      assert.equal(market.lookupVisible, true, 'lookup is the first task on phones');
+      assert.ok(market.lookupBox && market.lookupBox.h >= 44, 'obvious lookup control at least 44px tall');
+      assert.ok(market.lookupTop < market.destTop, 'lookup is above the market destinations');
+      assert.equal(market.lookupPanelVisible, false, 'deeper pricing evidence is not appended to the landing');
+      const destKeys = market.dests.map(d => d.key);
+      for (const key of ['lookup', 'movers', 'comps', 'all', 'highs', 'positions', 'picks']) assert.ok(destKeys.includes(key), 'market destination ' + key);
+      for (const label of ['Value history', 'Movers', 'Comparable trades']) assert.ok(market.dests.some(d => d.text.startsWith(label)), 'market destination label ' + label);
+      assert.equal(market.overflow, 0);
       await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(200);
       await shot('after-market-overview');
+
+      // Lookup opens Value history; the selected asset travels to Comparable trades, Movers and back.
       const marketLookup = page.getByRole('combobox', { name: 'Look up a player or pick' });
       await marketLookup.click();
       await marketLookup.fill('Rashee Rice'); await page.waitForTimeout(400);
@@ -601,7 +784,84 @@ async function dockSafety(page) {
       await page.locator('#lookupBody').filter({ hasText: 'Rashee Rice' }).waitFor({ timeout: 30000 });
       assert.equal(await page.locator('[data-tab="lookup"]').isVisible(), true, 'lookup opens the deeper pricing evidence panel');
       await page.waitForTimeout(500);
+      const lookupState = await page.evaluate(() => ({
+        view: document.body.dataset.marketView,
+        lookupBodyVisible: !!document.getElementById('lookupBody')?.offsetParent,
+        overviewVisible: !!document.getElementById('marketPhoneOverview')?.offsetParent,
+        navVisible: !!document.getElementById('marketPhoneNav')?.offsetParent,
+        url: location.href,
+        stripVisible: !!document.getElementById('marketSelectedStrip')?.offsetParent
+      }));
+      run.checks.market.lookup = lookupState;
+      assert.equal(lookupState.view, 'lookup', 'lookup opens the Value history view');
+      assert.equal(lookupState.lookupBodyVisible, true);
+      assert.equal(lookupState.overviewVisible, false, 'overview yields to the focused Value history view');
+      assert.equal(lookupState.navVisible, true, 'focused view shows Back and the view chooser');
+      assert.ok(/[?&]p=/.test(lookupState.url), 'selected asset is kept in the URL: ' + lookupState.url);
       await shot('after-market-lookup');
+
+      await page.locator('#marketViewSelect').selectOption('comps');
+      await page.waitForTimeout(600);
+      const compsState = await page.evaluate(() => ({
+        view: document.body.dataset.marketView,
+        lookupBodyVisible: !!document.getElementById('lookupBody')?.offsetParent,
+        compsVisible: !!document.getElementById('lookupComps')?.offsetParent,
+        compsText: document.getElementById('lookupComps')?.innerText.replace(/\s+/g, ' ').trim().slice(0, 260) || '',
+        compsHead: document.getElementById('lookupPhoneCompsHead')?.innerText.replace(/\s+/g, ' ').trim() || '',
+        url: location.href
+      }));
+      run.checks.market.comps = compsState;
+      assert.equal(compsState.view, 'comps');
+      assert.equal(compsState.compsVisible, true, 'Comparable trades opens as a focused view');
+      assert.equal(compsState.lookupBodyVisible, false, 'Value history does not sit under Comparable trades');
+      assert.match(compsState.compsText, /Rashee Rice|Comparable|No comparable|trades/i);
+      assert.ok(/[?&]p=/.test(compsState.url), 'Comparable trades keeps the selected asset in the URL');
+      if (width === 390) await shot('after-market-comps');
+
+      await page.locator('#marketViewSelect').selectOption('movers');
+      await page.waitForTimeout(900);
+      const moversState = await page.evaluate(() => ({
+        view: document.body.dataset.marketView,
+        stripVisible: !!document.getElementById('marketSelectedStrip')?.offsetParent,
+        stripName: document.getElementById('marketSelectedName')?.innerText.trim() || '',
+        moversVisible: !!document.querySelector('[data-tab="movers"]')?.offsetParent,
+        url: location.href
+      }));
+      run.checks.market.movers = moversState;
+      assert.equal(moversState.view, 'movers');
+      assert.equal(moversState.moversVisible, true, 'Movers is its own focused view');
+      assert.equal(moversState.stripVisible, true, 'selected asset strip stays visible in Movers');
+      assert.match(moversState.stripName, /Rashee Rice/);
+      assert.ok(/[?&]p=/.test(moversState.url), 'Movers keeps the selected asset in the URL');
+
+      await page.locator('#marketViewSelect').selectOption('lookup');
+      await page.waitForTimeout(500);
+      const lookupAgain = await page.evaluate(() => ({
+        view: document.body.dataset.marketView,
+        lookupBodyVisible: !!document.getElementById('lookupBody')?.offsetParent,
+        lookupText: document.getElementById('lookupBody')?.innerText.replace(/\s+/g, ' ').trim().slice(0, 200) || '',
+        url: location.href
+      }));
+      run.checks.market.lookupAgain = lookupAgain;
+      assert.equal(lookupAgain.view, 'lookup');
+      assert.equal(lookupAgain.lookupBodyVisible, true, 'returning to Value history shows the same selected asset');
+      assert.match(lookupAgain.lookupText, /Rashee Rice/);
+      assert.ok(/[?&]p=/.test(lookupAgain.url));
+      await page.locator('#marketBackBtn').click();
+      await page.waitForTimeout(500);
+      const marketBack = await page.evaluate(() => ({
+        view: document.body.dataset.marketView,
+        overviewVisible: !!document.getElementById('marketPhoneOverview')?.offsetParent,
+        lookupVisible: !!document.getElementById('lookupBody')?.offsetParent,
+        stripVisible: !!document.getElementById('marketSelectedStrip')?.offsetParent,
+        stripName: document.getElementById('marketSelectedName')?.innerText.trim() || ''
+      }));
+      run.checks.market.back = marketBack;
+      assert.equal(marketBack.view, 'overview');
+      assert.equal(marketBack.overviewVisible, true, 'Back returns to the Market overview');
+      assert.equal(marketBack.lookupVisible, false, 'Value history closes on Back');
+      assert.equal(marketBack.stripVisible, true, 'overview keeps the selected asset shortcut');
+      assert.match(marketBack.stripName, /Rashee Rice/);
 
       // Reduced motion and overflow at the end of the run.
       await page.emulateMedia({ reducedMotion: 'reduce' });

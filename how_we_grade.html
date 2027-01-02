@@ -39,6 +39,35 @@
   .hwg-more > summary:hover { color: #f4f4f5; }
   .hwg-more[open] > summary { margin-bottom: 6px; }
   .hwg .num { font-variant-numeric: tabular-nums; font-weight: 600; color: #edc168; }
+  /* Phone: compact topic overview; each topic opens as its own focused view. */
+  @media (max-width: 767px) {
+    .hwg section[id] { display: none; }
+    .hwg[data-hwg-view="overview"] #hwgPhoneOverview { display: block; }
+    .hwg:not([data-hwg-view="overview"]) #hwgPhoneOverview,
+    .hwg:not([data-hwg-view="overview"]) .hwg-toc,
+    .hwg:not([data-hwg-view="overview"]) #hwgAll,
+    .hwg:not([data-hwg-view="overview"]) .hwg-foot { display: none !important; }
+    .hwg[data-hwg-view="overview"] .hwg-toc,
+    .hwg[data-hwg-view="overview"] #hwgAll { display: none !important; }
+    #hwgPhoneHead { display: none !important; }
+    .hwg:not([data-hwg-view="overview"]) #hwgPhoneHead { display: flex !important; }
+    .hwg:not([data-hwg-view="overview"]) > .mb-6 p { display: none; }
+    .hwg[data-hwg-view="sources"] #sources,
+    .hwg[data-hwg-view="verdict"] #verdict,
+    .hwg[data-hwg-view="fairness"] #fairness,
+    .hwg[data-hwg-view="blend"] #blend,
+    .hwg[data-hwg-view="grades"] #grades,
+    .hwg[data-hwg-view="vorp"] #vorp,
+    .hwg[data-hwg-view="odds"] #odds,
+    .hwg[data-hwg-view="market"] #market,
+    .hwg[data-hwg-view="managers"] #managers,
+    .hwg[data-hwg-view="facts"] #facts,
+    .hwg[data-hwg-view="playerstats"] #playerstats,
+    .hwg[data-hwg-view="negotiation"] #negotiation,
+    .hwg[data-hwg-view="coach"] #coach { display: block; }
+    .hwg #hwgPhoneOverview .m-lead { margin-bottom: 10px; }
+     #hwgPhoneTitle { margin: 0; font-size: 16px; }
+  }
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -46,14 +75,37 @@
 
 <div id="vault-nav"></div>
 
-<div class="max-w-[820px] mx-auto px-4 sm:px-6 py-4 lg:py-6 hwg" id="main" role="main">
+<div class="max-w-[820px] mx-auto px-4 sm:px-6 py-4 lg:py-6 hwg" id="main" role="main" data-hwg-view="overview">
   <div class="mb-6">
     <h1 class="display text-[28px] font-semibold gold-text">How We Grade</h1>
     <p class="text-[13px] text-zinc-400 mt-1 max-w-[640px]">Every grade on The Vault can be traced back to numbers you can check yourself. This page explains where they come from and exactly how each verdict is decided. The figures shown are read live from the site's own settings, so they're always current.</p>
   </div>
 
+  <div id="hwgPhoneOverview" class="m-phone-only">
+    <p class="m-lead">Choose a topic to open its explanation and method. Each topic is a focused view; use Back to return here for another.</p>
+    <div class="m-dest-grid" id="hwgPhoneDests" aria-label="Grading topics">
+      <button type="button" class="m-dest is-primary" data-hwg-go="sources"><strong>Where the numbers come from</strong><small>KTC values, Sleeper leagues, ESPN injuries</small></button>
+      <button type="button" class="m-dest" data-hwg-go="verdict"><strong>Good trade or bad trade?</strong><small>Value, roster fit, timeline and this season</small></button>
+      <button type="button" class="m-dest" data-hwg-go="fairness"><strong>Fair, Lopsided, Unfair</strong><small>How trade price is calculated</small></button>
+      <button type="button" class="m-dest" data-hwg-go="blend"><strong>Roster fit and timeline</strong><small>How the three parts become one grade</small></button>
+      <button type="button" class="m-dest" data-hwg-go="grades"><strong>Grading past trades</strong><small>Trade-date prices and separate win measures</small></button>
+      <button type="button" class="m-dest" data-hwg-go="vorp"><strong>VORP</strong><small>Points above replacement</small></button>
+      <button type="button" class="m-dest" data-hwg-go="odds"><strong>Playoff odds &amp; windows</strong><small>Simulations, injuries, depth and byes</small></button>
+      <button type="button" class="m-dest" data-hwg-go="market"><strong>The market</strong><small>What managers actually pay in completed trades</small></button>
+      <button type="button" class="m-dest" data-hwg-go="managers"><strong>Manager styles</strong><small>Rules and values behind manager records</small></button>
+      <button type="button" class="m-dest" data-hwg-go="facts"><strong>What 2.7 million trades say</strong><small>Deadlines, rebuilds, picks and players</small></button>
+      <button type="button" class="m-dest" data-hwg-go="playerstats"><strong>Player stats on Compare</strong><small>Weekly scoring and positional ranks</small></button>
+      <button type="button" class="m-dest" data-hwg-go="negotiation"><strong>Trade Coach: negotiating</strong><small>How the other manager's answer is modeled</small></button>
+      <button type="button" class="m-dest" data-hwg-go="coach"><strong>Trade Coach: building a trade</strong><small>One step at a time, read for both teams</small></button>
+    </div>
+  </div>
+  <div id="hwgPhoneHead" class="m-phone-only m-view-head">
+    <button type="button" id="hwgPhoneBack" class="m-back">← All topics</button>
+    <span id="hwgPhoneTitle" class="ds-kicker"></span>
+  </div>
+
   <button id="hwgAll" type="button" class="mb-3 text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">Open all sections</button>
-  <nav class="card rounded-vault-sm p-4 mb-5 text-[12px] text-zinc-400 flex flex-wrap gap-x-4 [&>a]:py-2" aria-label="On this page">
+  <nav class="card rounded-vault-sm p-4 mb-5 text-[12px] text-zinc-400 flex flex-wrap gap-x-4 [&>a]:py-2 hwg-toc" aria-label="On this page">
     <a class="inline-block py-1.5 hover:text-amber-300" href="#sources">Where the numbers come from</a>
     <a class="inline-block py-1.5 hover:text-amber-300" href="#fairness">Fair, Lopsided, Unfair</a>
     <a class="inline-block py-1.5 hover:text-amber-300" href="#blend">Roster fit and timeline</a>
@@ -261,7 +313,7 @@
       </details>
     </section>
 
-    <p class="text-[12px] text-zinc-400">Something here doesn't match what you're seeing? Changes to how grading works are always listed on <a id="patchLink" class="underline underline-offset-2 text-amber-300 hover:text-amber-200" href="patch_notes.html">Patch Notes</a>.</p>
+    <p class="text-[12px] text-zinc-400 hwg-foot">Something here doesn't match what you're seeing? Changes to how grading works are always listed on <a id="patchLink" class="underline underline-offset-2 text-amber-300 hover:text-amber-200" href="patch_notes.html">Patch Notes</a>.</p>
   </div>
 </div>
 
@@ -280,11 +332,66 @@ const figures = {
   cap: C.FAIRNESS_FACTOR_CAP + '% off',
   volDays: String(C.PRICE_VOLATILITY_WINDOW_DAYS)
 };
-// A link to a section opens it, and so does following one later on this page.
-const openHash = () => { const el = location.hash && document.querySelector(location.hash); const d = el && (el.closest('details') || el.querySelector('details.hwg-more')); if (d) { d.open = true; el.scrollIntoView(); } };
+// Phone: one topic at a time. Desktop keeps every section stacked and opens a
+// section's explanation when its link is followed.
+const hwgSections = [...document.querySelectorAll('.hwg .space-y-5 > section[id]')];
+const hwgTitles = Object.fromEntries(hwgSections.map(s => [s.id, (s.querySelector('h2')?.textContent || s.id).trim()]));
+const hwgPhone = matchMedia('(max-width: 767px)');
+function applyHwgView(id, opts) {
+  opts = opts || {};
+  const root = document.getElementById('main');
+  const view = hwgSections.some(s => s.id === id) ? id : 'overview';
+  if (root) root.dataset.hwgView = view;
+  const title = document.getElementById('hwgPhoneTitle');
+  if (title) title.textContent = view === 'overview' ? '' : (hwgTitles[view] || 'How We Grade');
+  if (opts.focus && hwgPhone.matches) {
+    requestAnimationFrame(() => {
+      if (view === 'overview') {
+        window.scrollTo(0, 0);
+        const opener = opts.opener && document.contains(opts.opener) ? opts.opener : document.querySelector('#hwgPhoneDests [data-hwg-go]');
+        if (opener) opener.focus({ preventScroll: true });
+      } else {
+        window.scrollTo(0, 0);
+        document.getElementById('hwgPhoneBack')?.focus({ preventScroll: true });
+      }
+    });
+  }
+}
+function desktopOpenHash() {
+  const el = location.hash && document.querySelector(location.hash);
+  const d = el && (el.closest('details') || el.querySelector('details.hwg-more'));
+  if (d) { d.open = true; el.scrollIntoView(); }
+}
+const openHash = () => {
+  if (hwgPhone.matches) {
+    applyHwgView(location.hash.slice(1), { focus: true });
+  } else {
+    desktopOpenHash();
+  }
+};
 addEventListener('hashchange', openHash);
-setTimeout(openHash, 0);
+addEventListener('popstate', openHash);
+setTimeout(() => {
+  if (hwgPhone.matches) applyHwgView(location.hash.slice(1), { focus: false });
+  else desktopOpenHash();
+}, 0);
 document.getElementById('hwgAll').onclick = e => { const all = [...document.querySelectorAll('details.hwg-more')], open = all.some(d => !d.open); all.forEach(d => { d.open = open; }); e.target.textContent = open ? 'Close all sections' : 'Open all sections'; };
+document.querySelectorAll('#hwgPhoneDests [data-hwg-go]').forEach(btn => {
+  btn.onclick = () => {
+    const id = btn.dataset.hwgGo;
+    if (!hwgSections.some(s => s.id === id)) return;
+    history.pushState({ hwgView: id }, '', '#' + id);
+    applyHwgView(id, { focus: true });
+  };
+});
+document.getElementById('hwgPhoneBack').onclick = () => {
+  if (history.state && history.state.hwgView) history.back();
+  else {
+    history.pushState({ hwgView: 'overview' }, '', location.pathname + location.search);
+    applyHwgView('overview', { focus: true });
+  }
+};
+window.addEventListener('resize', () => { if (!hwgPhone.matches) document.getElementById('main').dataset.hwgView = 'overview'; else applyHwgView(location.hash.slice(1), { focus: false }); });
 document.querySelectorAll('[data-cfg]').forEach(el => { el.textContent = figures[el.dataset.cfg] ?? '—'; });
 document.getElementById('patchLink').href = Vault.linkTo('patch_notes.html');
 </script>

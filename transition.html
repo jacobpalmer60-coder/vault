@@ -72,9 +72,31 @@
 .ct-kv strong{display:block;font-size:15px;font-variant-numeric:tabular-nums}
 .ct-kv span{font-size:11px;color:#a1a1aa}
 @media(max-width:600px){.ct-wrap{padding:16px 12px 76px}.ct-card{padding:13px}.ct-btn{width:100%}.ct-row .ct-btn{width:auto;flex:1 1 auto}}
+/* Phone: plan steps are a short chooser; each step opens as its own focused view. */
+@media(max-width:767px){
+  body[data-ct-view] .ct-step{display:none}
+  body[data-ct-view="1"] [data-ct-step="1"],
+  body[data-ct-view="2"] [data-ct-step="2"],
+  body[data-ct-view="3"] [data-ct-step="3"],
+  body[data-ct-view="4"] [data-ct-step="4"]{display:block}
+  body[data-ct-view] #ctResultCard{display:none}
+  body[data-ct-view="5"] #ctResultCard:not([hidden]){display:block}
+  #ctResultCard[hidden]{display:none!important}
+  body:not([data-ct-view="landing"]) #ctPhoneLanding,
+  body:not([data-ct-view="landing"]) .ct-wrap > .ct-kicker,
+  body:not([data-ct-view="landing"]) .ct-wrap > h1,
+  body:not([data-ct-view="landing"]) .ct-wrap > .ct-lede,
+  body:not([data-ct-view="landing"]) .ct-wrap > .ct-note{display:none!important}
+  body[data-ct-view="landing"] .ct-validate-row{display:none!important}
+  .ct-step > .m-back, #ctResultCard > .m-back{width:auto;margin-bottom:10px}
+  .ct-phone-check{margin-top:14px}
+  .ct-phone-check .ct-row{margin-top:8px}
+  .ct-phone-check .ct-btn{width:auto;flex:1 1 auto}
+  #ctPhoneLanding .ct-phone-note{margin-top:10px}
+}
 </style>
 </head>
-<body class="text-zinc-100 antialiased">
+<body class="text-zinc-100 antialiased" data-ct-view="landing">
 <div class="vault-bg"></div>
 <div id="vault-nav"></div>
 <main class="ct-wrap" data-league-required>
@@ -83,7 +105,27 @@
   <p class="ct-lede">Build a read-only hypothetical for contraction, expansion, vacancies, roster-ID changes, a rookie draft before dispersal and an allocation or auction dispersal. The shared transition engine checks canonical asset conservation, budget limits, history preservation and unresolved rules. <strong>Nothing here is sent to Sleeper and no league settings are changed.</strong></p>
   <p id="ctLoadStatus" class="ct-lede" role="status" aria-live="polite">Loading your league snapshot…</p>
 
-  <section class="ct-card" aria-labelledby="ctBaselineTitle">
+  <div id="ctPhoneLanding" class="m-phone-only">
+    <div id="ctPhoneSteps" class="m-dest-grid" aria-label="Transition plan steps">
+      <button type="button" class="m-dest is-primary" data-ct-go="1"><strong>1 · Baseline snapshot</strong><small>Loaded rosters, picks, saved draft and JSON</small></button>
+      <button type="button" class="m-dest" data-ct-go="2"><strong>2 · Franchises &amp; ownership</strong><small>Dissolve, vacancy, replacements and expansion</small></button>
+      <button type="button" class="m-dest" data-ct-go="3"><strong>3 · Rookie draft</strong><small>Optional rookie selections before dispersal</small></button>
+      <button type="button" class="m-dest" data-ct-go="4"><strong>4 · Dispersal rules</strong><small>Method, budgets, assignments and board</small></button>
+    </div>
+    <div class="ct-card ct-phone-check">
+      <h2>5 · Plan check</h2>
+      <p>Validate the hypothetical plan and see asset conservation, unresolved rules and assignments. Nothing is sent to Sleeper.</p>
+      <div class="ct-row">
+        <button type="button" class="ct-btn ct-btn-gold" id="ctLandingValidate">Validate hypothetical plan</button>
+        <button type="button" class="ct-btn" id="ctLandingResult">Open plan check</button>
+      </div>
+      <p id="ctLandingPlanStatus" class="ct-sub" role="status" aria-live="polite">No plan validated yet.</p>
+    </div>
+    <p class="ct-phone-note ct-sub">Your entries stay on this device in the workspace. Use Back inside any step to return to this list.</p>
+  </div>
+
+  <section class="ct-card ct-step" data-ct-step="1" aria-labelledby="ctBaselineTitle">
+    <button type="button" class="m-back m-phone-only" data-ct-back>← All steps</button>
     <h2 id="ctBaselineTitle">1 · Baseline snapshot</h2>
     <p>Everything starts from this loaded roster and pick inventory. Missing prices stay unknown; the plan builder uses only the snapshot shown here. You can save a workspace draft locally, export it as JSON or import a hypothetical snapshot.</p>
     <div class="ct-row">
@@ -108,7 +150,8 @@
     <p id="ctBaselineMsg" class="ct-sub" role="status" aria-live="polite"></p>
   </section>
 
-  <section class="ct-card" aria-labelledby="ctStructureTitle">
+  <section class="ct-card ct-step" data-ct-step="2" aria-labelledby="ctStructureTitle">
+    <button type="button" class="m-back m-phone-only" data-ct-back>← All steps</button>
     <h2 id="ctStructureTitle">2 · Franchises and ownership</h2>
     <p>Select only changes the commissioner has explicitly decided. A generic vacancy or count-only contraction is not accepted as a rule: choose the actual franchises.</p>
     <h3>Dissolve (contraction) or mark vacant</h3>
@@ -124,14 +167,16 @@
     <button type="button" class="ct-btn" id="ctAddExpansion" style="margin-top:8px">Add expansion franchise</button>
   </section>
 
-  <section class="ct-card" aria-labelledby="ctRookieTitle">
+  <section class="ct-card ct-step" data-ct-step="3" aria-labelledby="ctRookieTitle">
+    <button type="button" class="m-back m-phone-only" data-ct-back>← All steps</button>
     <h2 id="ctRookieTitle">3 · Rookie draft before dispersal</h2>
     <p>Optional. A selection consumes an explicit existing pick and adds the rookie before contraction and dispersal. Slots, order and prospect values are never invented.</p>
     <div id="ctRookies"></div>
     <button type="button" class="ct-btn" id="ctAddRookie" style="margin-top:8px">Add rookie selection</button>
   </section>
 
-  <section class="ct-card" aria-labelledby="ctDispersalTitle">
+  <section class="ct-card ct-step" data-ct-step="4" aria-labelledby="ctDispersalTitle">
+    <button type="button" class="m-back m-phone-only" data-ct-back>← All steps</button>
     <h2 id="ctDispersalTitle">4 · Dispersal rules</h2>
     <p>Every dissolved asset left unassigned stays visibly unresolved. Allocation uses one explicit recipient per asset. Auction adds explicit equal initial budgets, a minimum bid and a price per assignment.</p>
     <div class="ct-grid">
@@ -169,12 +214,13 @@
     <div id="ctBoard" class="ct-board" aria-live="polite"></div>
   </section>
 
-  <div class="ct-row" style="margin-top:16px">
+  <div class="ct-row ct-validate-row" style="margin-top:16px">
     <button type="button" class="ct-btn ct-btn-gold" id="ctValidate">Validate hypothetical plan</button>
     <span id="ctPlanStatus" class="ct-sub" role="status" aria-live="polite">No plan validated yet.</span>
   </div>
 
   <section class="ct-card" id="ctResultCard" hidden aria-labelledby="ctResultTitle">
+    <button type="button" class="m-back m-phone-only" data-ct-back>← All steps</button>
     <h2 id="ctResultTitle">5 · Plan check</h2>
     <div id="ctResult"></div>
   </section>
@@ -240,8 +286,9 @@
     return { ok:true };
   }
   function setMsg(id, text){ const el = $(id); if (el) el.textContent = text || ''; }
+  function setPlanStatus(text){ setMsg('ctPlanStatus', text); setMsg('ctLandingPlanStatus', text); }
   function pushHistory(){ undoStack.push(T.cloneState(state)); if (undoStack.length > 30) undoStack.shift(); }
-  function changed(){ validated = null; if (!$('ctResultCard').hidden) setMsg('ctPlanStatus', 'Plan changed — validate again.'); renderAuctionStatus(); renderBoard(); }
+  function changed(){ validated = null; if (!$('ctResultCard').hidden) setPlanStatus('Plan changed — validate again.'); renderAuctionStatus(); renderBoard(); }
   function teamList(){ return (baseline && baseline.teams) || []; }
   function teamLabel(id){ const t = teamList().find(x => String(x.rosterId) === String(id)); return t ? `${t.teamName || ('Roster ' + id)} (#${id})` : `Roster ${id}`; }
   // Show manager display names, never raw numeric account IDs. Imported or
@@ -420,22 +467,71 @@
     syncScrollRegions();
   }
 
-  function validatePlan(){
-    if (!baseline) { setMsg('ctPlanStatus', 'Load a league snapshot first.'); return; }
+  const ctIsPhone = () => matchMedia('(max-width:767px)').matches;
+  const CT_VIEW_HASH = { 1: '#baseline', 2: '#ownership', 3: '#rookie-draft', 4: '#dispersal', 5: '#plan-check' };
+  function ctHashView(h){ const hit = Object.entries(CT_VIEW_HASH).find(([, v]) => v === h); return hit ? Number(hit[0]) : 'landing'; }
+  function applyCtView(v, opts){
+    opts = opts || {};
+    v = v === 'landing' ? 'landing' : Number(v);
+    if (!(v === 'landing' || (v >= 1 && v <= 5))) v = 'landing';
+    document.body.dataset.ctView = String(v);
+    if (opts.focus && ctIsPhone()) requestAnimationFrame(() => {
+      const root = v === 'landing' ? $('ctPhoneLanding') : v === 5 ? $('ctResultCard') : document.querySelector('[data-ct-step="' + v + '"]');
+      window.scrollTo(0, 0);
+      const back = root && root.querySelector('.m-back');
+      if (back) back.focus({ preventScroll: true });
+    });
+  }
+  function openCtPlanCheck(push, opts){
+    opts = opts || {};
+    if (!baseline) { setPlanStatus('Load a league snapshot first.'); return false; }
+    if (validated === null) { validatePlan({ push: push !== false, focus: opts.focus !== false }); return false; }
+    applyCtView(5, { focus: opts.focus !== false });
+    if (push !== false && location.hash !== '#plan-check') history.pushState({ ctView: 5 }, '', location.pathname + location.search + '#plan-check');
+    return true;
+  }
+  function syncCtFromLocation(){
+    if (!ctIsPhone()) return;
+    const v = ctHashView(location.hash);
+    if (v === 5 && baseline && validated === null) { validatePlan({ push: false, focus: true }); return; }
+    applyCtView(v, { focus: true });
+  }
+  function navigateCt(v){
+    if (v === 5) { openCtPlanCheck(true); return; }
+    applyCtView(v, { focus: true });
+    const h = CT_VIEW_HASH[v] || '';
+    if ((location.hash || '') !== h) history.pushState({ ctView: v }, '', location.pathname + location.search + h);
+  }
+  function ctBack(){
+    if (history.state && history.state.ctView != null) history.back();
+    else {
+      history.pushState({ ctView: 'landing' }, '', location.pathname + location.search);
+      applyCtView('landing', { focus: true });
+    }
+  }
+  function validatePlan(opts){
+    opts = opts || {};
+    if (!baseline) { setPlanStatus('Load a league snapshot first.'); return false; }
     const built = T.buildTransition(state, baseline);
     try {
       const result = window.VaultStrategy.transitionPlan(built.input);
       validated = result;
       renderResult(result);
       const s = T.summarize(baseline, state, result);
-      setMsg('ctPlanStatus', (STATUS_LABELS[s.status] || s.status) + (built.auctionPrecheck.ok ? '' : ' · auction pre-check has issues'));
+      setPlanStatus((STATUS_LABELS[s.status] || s.status) + (built.auctionPrecheck.ok ? '' : ' · auction pre-check has issues'));
       renderAuctionStatus();
+      if (ctIsPhone()) {
+        applyCtView(5, { focus: opts.focus !== false });
+        if (opts.push !== false && location.hash !== '#plan-check') history.pushState({ ctView: 5 }, '', location.pathname + location.search + '#plan-check');
+      }
+      return true;
     } catch (e) {
       validated = null;
-      setMsg('ctPlanStatus', 'Plan could not be validated: ' + (e && e.message ? e.message : String(e)));
+      setPlanStatus('Plan could not be validated: ' + (e && e.message ? e.message : String(e)));
+      return false;
     }
   }
-  function renderAll(){ renderBaseline(); changed(); if ($('ctResultCard').hidden === false) { $('ctResultCard').hidden = true; setMsg('ctPlanStatus', 'Plan changed — validate again.'); } }
+  function renderAll(){ renderBaseline(); changed(); if ($('ctResultCard').hidden === false) { $('ctResultCard').hidden = true; setPlanStatus('Plan changed — validate again.'); } if (ctIsPhone() && document.body.dataset.ctView === '5') applyCtView('landing', { focus: false }); }
 
   // Structural mutations (buttons) rerender only their section.
   function addRow(kind){
@@ -504,7 +600,13 @@
     $('ctAddIdChange').onclick = () => addRow('idChange');
     $('ctAddExpansion').onclick = () => addRow('expansion');
     $('ctAddRookie').onclick = () => addRow('rookie');
-    $('ctValidate').onclick = validatePlan;
+    $('ctValidate').onclick = () => validatePlan({ push: true, focus: true });
+    $('ctLandingValidate').onclick = () => validatePlan({ push: true, focus: true });
+    $('ctLandingResult').onclick = () => openCtPlanCheck(true, { focus: true });
+    document.querySelectorAll('[data-ct-go]').forEach(b => { b.onclick = () => navigateCt(Number(b.dataset.ctGo)); });
+    document.querySelectorAll('[data-ct-back]').forEach(b => { b.onclick = ctBack; });
+    window.addEventListener('popstate', syncCtFromLocation);
+    window.addEventListener('hashchange', syncCtFromLocation);
     $('ctMethod').onchange = e => { pushHistory(); state.method = e.target.value === 'auction' ? 'auction' : 'allocation'; renderDispersal(); changed(); };
     $('ctBudget').oninput = e => { state.auction.budget = e.target.value; changed(); };
     $('ctMinBid').oninput = e => { state.auction.minBid = e.target.value; changed(); };
@@ -587,6 +689,7 @@
       $('ctLoadStatus').className = 'ct-lede';
       $('ctLoadStatus').textContent = 'Loaded ' + baseline.teams.length + ' franchises read-only. Planning only; nothing is sent to Sleeper.';
       setMsg('ctBaselineMsg', 'Baseline loaded. Changes below are hypothetical until validated and never written to Sleeper.');
+      if (ctIsPhone() && location.hash) syncCtFromLocation();
     } catch (e) {
       baseline = null;
       $('ctLoadStatus').setAttribute('role', 'alert');

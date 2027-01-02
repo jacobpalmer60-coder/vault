@@ -37,7 +37,7 @@ const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
     const errors = [];
     page.on('pageerror', e => errors.push('pageerror: ' + e.message));
     await page.goto(origin + '/trade_grades.html?league_id=' + LEAGUE, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.locator('#tradeEvidence:not(.hidden)').waitFor({ timeout: 120000 });
+    await page.locator('#tradeEvidence:not(.hidden)').waitFor({ state: 'attached', timeout: 120000 });
     await page.waitForTimeout(1200);
 
     // List filters: visible team picker and Lopsided chip, then page until June 29 is shown.

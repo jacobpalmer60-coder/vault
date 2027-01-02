@@ -9,6 +9,54 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c"><link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<style>
+/* Phone landing: short intro, filters, then the transaction list. Desktop keeps production layout. */
+@media(max-width:767px){
+  main#main{padding-top:12px;padding-bottom:24px}
+  main#main>header.vault-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}
+  main#main>header.vault-hero>div{min-width:0}
+  main#main>header.vault-hero h1{font-size:28px;line-height:1.1}
+  main#main>header.vault-hero .vault-lead{font-size:12.5px;line-height:1.4;margin-top:4px}
+  main#main>header.vault-hero #retryActivity{grid-column:2;grid-row:1;min-height:44px;padding:0 10px;font-size:12px;white-space:nowrap}
+  main#main>.vault-view-tabs{display:none!important}
+  main#main>#activityStatusText{margin-top:6px;font-size:12px}
+  main#main>section[aria-label="Historical season selector"]{margin-top:6px;align-items:center;gap:8px;padding:6px 10px}
+  main#main>section[aria-label="Historical season selector"] p{display:none}
+  main#main>section[aria-label="Historical season selector"] label{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;font-size:12px;width:100%}
+  main#main>section[aria-label="Historical season selector"] .vault-input{flex:1;min-height:44px;width:auto;min-width:0}
+  #activityBody>#activitySummary{margin-top:8px;padding:8px 10px}
+  #activitySummary>div:first-child h2{font-size:15px}
+  #activitySummary>div:first-child span{display:none}
+  #activitySummary .grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;margin-top:6px!important}
+  #activitySummary .grid button{padding:7px 6px!important;min-height:56px}
+  #activitySummary .grid button span:first-child{font-size:10.5px!important;line-height:1.2}
+  #activitySummary .grid button span:last-child{font-size:19px!important;margin-top:2px!important}
+  #activityBody>section[aria-label="League activity filters"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 8px;margin-top:8px;align-items:end;padding:8px 10px}
+  #activityBody>section[aria-label="League activity filters"] label{display:flex;flex-direction:column;gap:2px;min-width:0;margin:0;font-size:11px;line-height:1.15}
+  #activityBody>section[aria-label="League activity filters"] label:last-child{grid-column:1/-1}
+  #activityBody>section[aria-label="League activity filters"] .vault-input{width:100%;min-height:44px;height:44px;padding:0 8px;font-size:13px;box-sizing:border-box}
+  #activityBody>details.vault-panel{margin-top:6px;padding:0 12px}
+  #activityBody>details.vault-panel summary{min-height:44px;display:flex;align-items:center;padding:0;font-size:13px}
+  #coverage{margin-top:6px}
+  #coverage p{margin:0;font-size:11px;line-height:1.4}
+  #activityBody>.vault-panel.mt-5{margin-top:8px;padding:8px 10px}
+  #activityBody>.vault-panel.mt-5>.vault-panel-heading{flex-wrap:wrap;gap:2px 8px}
+  #activityBody>.vault-panel.mt-5>.vault-panel-heading .vault-kicker{display:none}
+  #activityBody>.vault-panel.mt-5>.vault-panel-heading h2{font-size:17px;line-height:1.2}
+  #activityBody>.vault-panel.mt-5>.vault-panel-heading>#count{flex:1 1 100%;font-size:11px;line-height:1.3}
+  #activityBody>.vault-panel.mt-5>p.vault-meta.mt-2{display:none}
+  #events{margin-top:8px!important;gap:8px}
+  .vault-event-card{padding:10px 11px}
+  .vault-event-card .vault-event-top{gap:4px 8px;flex-wrap:wrap}
+  .vault-event-sides{margin-top:6px;gap:4px 10px}
+  .vault-event-foot{margin-top:6px}
+  #loadMore{width:100%;justify-content:center}
+  main#main>p.vault-meta.mt-4{font-size:11px;margin-top:10px}
+}
+@media(max-width:340px){
+  #activitySummary .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+</style>
 </head><body class="text-zinc-100 antialiased"><div class="vault-bg"></div><div id="vault-nav"></div>
 <main id="main" class="vault-page max-w-[1120px] mx-auto px-4 sm:px-6 py-5 lg:py-8">
 <header class="vault-hero">

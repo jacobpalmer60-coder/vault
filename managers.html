@@ -149,7 +149,7 @@
 @media(max-width:480px){.manager-brief-kpi strong{font-size:17px}.manager-brief-kpi strong.is-unavailable{font-size:13px;letter-spacing:-.01em}}
 @media(max-width:360px){.manager-brief-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-brief-kpi strong{font-size:18px}.manager-brief-kpi strong.is-unavailable{font-size:16px}}
 .manager-brief-chart{margin:0;padding:10px 12px;border:1px solid var(--v-border);border-radius:12px;background:rgba(255,255,255,.03)}
-.manager-brief-chart h4{font-size:13px;font-weight:650;margin:0 0 1px}
+.manager-brief-chart h3{font-size:13px;font-weight:650;margin:0 0 1px}
 .manager-chart-wrap{margin-top:4px}
 .manager-chart-svg{display:block;width:100%;height:auto}
 .manager-recent-trades{margin-top:0}
@@ -186,6 +186,36 @@
   #tradeEvidence{order:2}#tradeCoverage{order:3}#assetLifecycleExplorer{order:4}#managerShortcuts{display:flex;order:5}#managerSearchTools{order:6}#summary{order:7}#yourRecord{order:8}#managerMarketDetails{order:9}#empty{order:10}
   .manager-brief,.manager-mobile-dashboard{display:none!important}
   .manager-desktop-scorecard{display:block}
+}
+/* Phone one-task-per-screen: summary + four destinations, each focused view returns to summary. */
+@media(max-width:767px){
+  #main > .mb-4 .vault-page-intro{display:none}
+  .mp-team-select{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:12px;font-weight:600;color:var(--v-text-3)}
+  .mp-team-select select{min-height:44px;max-width:64%;background:var(--v-surface-2);border:1px solid var(--v-border-strong);border-radius:10px;color:var(--v-text);padding:0 10px;font-size:13px;font-weight:600}
+  .mp-shell{padding:12px!important}
+  .mp-summary[hidden],.mp-nav[hidden],.mp-panel[hidden]{display:none!important}
+  .mp-summary .manager-brief{margin-bottom:12px}
+  .mp-nav{margin-top:2px}
+  .mp-panel{margin:0;min-width:0}
+  .mp-view-title{margin:2px 0 10px}
+  .mp-view-title .m-section-head{margin-bottom:3px}
+  .mp-panel .m-back{margin-bottom:10px}
+  .mp-panel[data-mp-panel="evidence"] > .card{border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;margin:0!important}
+  .mp-panel[data-mp-panel="trades"] .manager-recent-trades{margin-top:0}
+  .mp-panel[data-mp-panel="roster"] .mp-roster-card{border:1px solid var(--v-border);border-radius:12px;background:rgba(255,255,255,.03);padding:12px}
+  .mp-panel[data-mp-panel="roster"] .mp-roster-card .ds-btn{margin-top:10px}
+  body:not([data-mp-view="evidence"]) #tradeEvidence,
+  body:not([data-mp-view="evidence"]) #tradeCoverage,
+  body:not([data-mp-view="evidence"]) #assetLifecycleExplorer,
+  body:not([data-mp-view="evidence"]) #managerMarketDetails,
+  body:not([data-mp-view="evidence"]) #managerSearchTools,
+  body:not([data-mp-view="evidence"]) #summary{display:none!important}
+  body[data-mp-view="evidence"] #tradeEvidence:not(.hidden){display:block!important}
+  body[data-mp-view="evidence"] #tradeCoverage:not(:empty){display:block!important}
+  body[data-mp-view="evidence"] #summary,
+  body[data-mp-view="evidence"] #managerSearchTools{display:block!important}
+  body[data-mp-view="evidence"] #managerMarketDetails,
+  body[data-mp-view="evidence"] #assetLifecycleExplorer{display:block!important}
 }
 </style></head>
 <body class="text-zinc-100 antialiased">
@@ -384,6 +414,7 @@ const inspectorDesktop=matchMedia('(min-width:1280px)');
 let inspectorId=null;
 inspectorDesktop.addEventListener('change',()=>{if(glanceData)renderSummaryTable(glanceData.rows,glanceData.teams);});
 function toggleManager(id) {
+  if (isPhoneManagers()) { selectManagerMobile(id); return; }
   const closing=openManagers.has(id);openManagers.clear();inspectorId=closing?null:id;if(!closing)openManagers.add(id);
   const u=new URL(location.href);if(!closing)u.searchParams.set("team",String(id));else u.searchParams.delete("team");history.replaceState(history.state,"",u);
   if(openManagers.has(id))renderManagerRecord(id);
@@ -453,7 +484,7 @@ function renderSummaryTable(rows, teams) {
             ${visibleRows.map(s => {
               const p = Vault.managerProfile(personalProfiles.get(s.rosterId)||s, window._avgTrades || 0),impact=managerImpact(s.rosterId);
               const user = nameOf.get(s.rosterId);
-              const open = desktop?selected?.rosterId===s.rosterId:openManagers.has(s.rosterId);
+              const open = desktop?selected?.rosterId===s.rosterId:(!isPhoneManagers() && openManagers.has(s.rosterId));
               return `<tr class="manager-comparison-row align-top hover:bg-white/[0.02]">
                 <td class="px-3 sm:px-4 py-3 sm:min-w-[170px]">
                   <div class="font-medium text-zinc-100"><button type="button" id="manager-toggle-${s.rosterId}" aria-expanded="${open}" aria-controls="manager-detail-${s.rosterId}" onclick="toggleManager(${s.rosterId})" class="vault-manager-toggle"><span class="inline-block w-3 text-zinc-500" aria-hidden="true">${open ? '▾' : '▸'}</span><span>${Vault.escapeHtml(s.teamName)}${mine && mine.rosterId === s.rosterId ? ' <span class="align-middle ml-1 text-[11px] px-1.5 py-px rounded bg-amber-400 text-black font-semibold">You</span>' : ''}</span><span class="sr-only">, ${open ? 'collapse' : 'expand'} trade details</span></button></div>
@@ -530,6 +561,7 @@ function managerTradeRecordGroups(allGraded, rosterId) {
   return { groups, total: groups.reduce((sum, g) => sum + g.n, 0), unavailable, uncertain };
 }
 let managerRecordState = null;
+let managerPhoneView = 'overview';
 // Build only the comparison being opened, including its paired simulations.
 document.addEventListener('toggle',event=>{
   const details=event.target;
@@ -561,14 +593,15 @@ function managerLineageHref(a){
   if(a && a.name) u.searchParams.set('asset_name', String(a.name));
   return u.href;
 }
-function renderRecentManagerTrades(rosterId) {
+function renderRecentManagerTrades(rosterId, opts = {}) {
   const state = managerRecordState;
   if (!state) return '';
+  const limit = Number.isFinite(Number(opts.limit)) && Number(opts.limit) > 0 ? Math.floor(Number(opts.limit)) : 10;
   const trades = (state.tradeActivity || []).filter(tx => !tx._ownerAttributionUncertain &&
     (tx.roster_ids || []).some(r => String(r) === String(rosterId)))
     .sort((a,b) => Number(b.created || b.status_updated || 0) - Number(a.created || a.status_updated || 0));
   const names = list => (list || []).map(a => Vault.escapeHtml(a?.name || 'Asset')).join(', ') || 'Nothing';
-  const rows = trades.slice(0,10).map(tx => {
+  const rows = trades.slice(0, limit).map(tx => {
     const id = String(tx.transaction_id);
     const partner = (tx.roster_ids || []).map(rid =>
       state.teams.find(t => String(t.rosterId) === String(rid)))
@@ -601,14 +634,14 @@ function renderRecentManagerTrades(rosterId) {
       </div>
     </li>`;
   }).join('');
-  return `<section aria-label="Recent completed trades" class="manager-recent-trades rounded-xl border border-white/5 bg-black/20 p-3">
+  return `<section aria-label="${opts.all ? 'All manager trades' : 'Recent completed trades'}" class="manager-recent-trades rounded-xl border border-white/5 bg-black/20 p-3">
     <div class="flex justify-between gap-2 flex-wrap items-baseline"><div class="text-[13px] font-semibold text-zinc-200">Trade history · Sent and Received</div>
     <a class="vault-link text-[12px] inline-flex items-center min-h-[40px]" href="${Vault.escapeHtml((() => { const u = Vault.linkTo('trade_grades.html'); return u + (u.includes('?') ? '&' : '?') + 'team=' + encodeURIComponent(rosterId); })())}">See all trades</a></div>
-    ${rows ? `<ul class="mt-1">${rows}</ul><p class="text-[11px] text-zinc-500 mt-1">Showing ${Math.min(trades.length,10)} of ${trades.length} recorded trades; unpriced trades remain part of activity.</p>` :
+    ${rows ? `<ul class="mt-1">${rows}</ul><p class="text-[11px] text-zinc-500 mt-1">Showing ${Math.min(trades.length,limit)} of ${trades.length} recorded trades; unpriced trades remain part of activity.</p>` :
       '<p class="text-[12px] text-zinc-500 mt-2">No attributable completed trades yet.</p>'}
   </section>`;
 }
-function managerBriefHtml(team, rosterId){
+function managerBriefHtml(team, rosterId, opts = {}){
   const state = managerRecordState, esc = Vault.escapeHtml, finite = Number.isFinite;
   const seasonMap = new Map();
   for(const g of state.allGraded || []){
@@ -638,7 +671,7 @@ function managerBriefHtml(team, rosterId){
   else takeaway = `${team.teamName} are ${rec} in the league. Completed trades are estimated at ${signed2(totalWins)} allocated wins across ${coveredTrades} covered trade${coveredTrades === 1 ? '' : 's'}${totalTrades > coveredTrades ? `; ${totalTrades - coveredTrades} trade${totalTrades - coveredTrades === 1 ? ' has' : 's have'} too little evidence` : ''}.`;
   let chart = '';
   if(!coveredRows.length){
-    chart = '<div class="manager-brief-chart"><h4>Trade impact by season</h4><p class="text-[12px] text-zinc-400">Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero.</p></div>';
+    chart = '<div class="manager-brief-chart"><h3>Trade impact by season</h3><p class="text-[12px] text-zinc-400">Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero.</p></div>';
   } else {
     const w = 340, h = 158, m = { l: 36, r: 10, t: 26, b: 28 }, iw = w - m.l - m.r, ih = h - m.t - m.b;
     const vals = coveredRows.map(r => r.wins);
@@ -659,10 +692,10 @@ function managerBriefHtml(team, rosterId){
       svg += `<text x="${(cx + bw / 2).toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10.5" fill="#a1a1aa">${esc(r.season)}</text>`;
     });
     svg += '</svg>';
-    chart = `<div class="manager-brief-chart"><h4>Trade impact by season</h4><p class="text-[11px] text-zinc-400">Allocated win equivalents · est. from covered trade weeks. Not extra wins.</p><div class="manager-chart-wrap">${svg}</div></div>`;
+    chart = `<div class="manager-brief-chart"><h3>Trade impact by season</h3><p class="text-[11px] text-zinc-400">Allocated win equivalents · est. from covered trade weeks. Not extra wins.</p><div class="manager-chart-wrap">${svg}</div></div>`;
   }
   return `<section class="manager-brief" aria-label="Manager summary">
-    <div class="manager-brief-head"><div><div class="ds-kicker">Manager overview</div><h3 class="manager-brief-name">${esc(team.teamName)}</h3></div><span class="ds-chip ds-chip-muted">${esc(rec ? 'Record ' + rec : 'Record unavailable')}</span></div>
+    <div class="manager-brief-head"><div><div class="ds-kicker">Manager overview</div><h2 class="manager-brief-name">${esc(team.teamName)}</h2></div><span class="ds-chip ds-chip-muted">${esc(rec ? 'Record ' + rec : 'Record unavailable')}</span></div>
     <p class="manager-brief-takeaway">${esc(takeaway)}</p>
     <div class="manager-brief-kpis">
       <div class="manager-brief-kpi"><span>Record</span><strong${rec ? '' : ' class="is-unavailable"'}>${rec ? esc(rec) : 'Unavailable'}</strong><small>${rec ? (games ? 'Recorded league games' : 'No games played yet') : 'Sleeper did not return a record'}</small></div>
@@ -670,7 +703,7 @@ function managerBriefHtml(team, rosterId){
       <div class="manager-brief-kpi"><span>Recorded trades</span><strong>${totalTrades}</strong><small>${totalTrades > coveredTrades ? (totalTrades - coveredTrades) + ' need outcome evidence' : (totalTrades ? 'All have outcome evidence' : 'No completed trades')}</small></div>
     </div>
     ${chart}
-    ${renderRecentManagerTrades(rosterId)}
+    ${opts.includeTrades === false ? '' : renderRecentManagerTrades(rosterId)}
   </section>`;
 }
 function managerCompetitiveReturns(state,rosterId,portfolio,playoffs,signed){
@@ -895,7 +928,7 @@ function managerDashTab(el, key) {
   if (active && active.scrollIntoView) active.scrollIntoView({ inline: 'center', block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
-function managerRecordHtml(rosterId, embedded=false) {
+function managerRecordHtml(rosterId, embedded=false, opts={}) {
   const state = managerRecordState;
   if (!state) return '';
   const team = state.teams.find(t => String(t.rosterId) === String(rosterId));
@@ -955,12 +988,13 @@ function managerRecordHtml(rosterId, embedded=false) {
   const options = [...state.teams].sort((a, b) => a.teamName.localeCompare(b.teamName)).map(t =>
     `<option value="${t.rosterId}" ${String(t.rosterId) === String(rosterId) ? 'selected' : ''}>${Vault.escapeHtml(t.teamName)}</option>`).join('');
   const diCard = window.DynastyIntelligence ? DynastyIntelligence.managerScorecard(state, rosterId) : null;
-  const briefHtml = managerBriefHtml(team, rosterId);
+  const briefHtml = opts.omitBrief ? '' : managerBriefHtml(team, rosterId, { includeTrades: opts.includeTrades !== false });
+  const mobileDashHtml = diCard && opts.includeMobileDash !== false ? `<div class="manager-mobile-dashboard">${renderManagerDashboard(diCard, state, rosterId)}</div>` : '';
   return `<div class="card rounded-vault-sm px-4 py-3" aria-label="Manager trading performance">
     ${briefHtml}
-    ${diCard ? `<div class="manager-desktop-scorecard">${DynastyIntelligence.renderScorecardHtml(diCard)}</div><div class="manager-mobile-dashboard">${renderManagerDashboard(diCard, state, rosterId)}</div>` : ''}
+    ${diCard ? `<div class="manager-desktop-scorecard">${DynastyIntelligence.renderScorecardHtml(diCard)}</div>${mobileDashHtml}` : ''}
     <div class="flex items-center justify-between gap-3 flex-wrap">
-      <div class="text-[15px] font-semibold text-zinc-100">Franchise trade impact</div>${embedded?'':`
+      <div class="text-[15px] font-semibold text-zinc-100">Franchise trade impact</div>${(embedded||opts.selector===false)?'':`
       <label class="text-[12px] text-zinc-400 flex items-center gap-2">Team <select id="managerRecordTeam" onchange="renderManagerRecord(this.value)" aria-label="Manager trade record team" class="max-w-[220px] bg-black/40 border border-white/10 text-zinc-100 text-[13px] px-2.5 py-1.5 rounded-lg">${options}</select></label>`}
     </div>
     <p class="text-[12px] text-zinc-400 mt-1">${team.archived?'Historical roster · renewal unresolved':!team.ownerId?'No current primary owner':'Current primary · '+(personalProfiles.get(team.rosterId)?.trades||0)+' corroborated initiations'}${team.coOwners?.length?' · '+team.coOwners.length+' co-owner(s)':''}. Franchise totals include deals without a verified manager.</p>
@@ -988,9 +1022,109 @@ function managerRecordHtml(rosterId, embedded=false) {
     ${(unavailable || uncertain) ? `<p class="text-[11px] text-zinc-500 mt-2">${unavailable ? `${unavailable} trade${unavailable === 1 ? '' : 's'} could not be priced. ` : ''}${uncertain ? `${uncertain} trade${uncertain === 1 ? '' : 's'} excluded because historical manager ownership could not be verified.` : ''}</p>` : ''}
   </div>`;
 }
+function isPhoneManagers(){ return matchMedia('(max-width:767px)').matches; }
+function managerPhoneHashView(){ const h=String(location.hash||'').replace(/^#/,''); return ['trades','results','roster','evidence'].includes(h)?h:'overview'; }
+function managerPhoneScroll(target){ if(!target||!target.scrollIntoView) return; target.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); }
+function managerPhoneHtml(rosterId){
+  const state=managerRecordState, esc=Vault.escapeHtml;
+  if(!state) return '';
+  const team=state.teams.find(t=>String(t.rosterId)===String(rosterId));
+  if(!team) return '';
+  const options=[...state.teams].sort((a,b)=>a.teamName.localeCompare(b.teamName)).map(t=>`<option value="${esc(String(t.rosterId))}"${String(t.rosterId)===String(rosterId)?' selected':''}>${esc(t.teamName)}</option>`).join('');
+  const diCard=window.DynastyIntelligence?DynastyIntelligence.managerScorecard(state,rosterId):null;
+  const briefHtml=managerBriefHtml(team,rosterId,{includeTrades:false});
+  const tradesHtml=renderRecentManagerTrades(rosterId,{limit:200,all:true});
+  const resultsBody=diCard?renderManagerDashboard(diCard,state,rosterId):'<p class="m-note">Manager results are unavailable for this franchise yet. Missing evidence is not shown as zero.</p>';
+  const rosterUrl=new URL(Vault.linkTo('team-analyzer.html'),location.href); rosterUrl.searchParams.set('team',String(team.rosterId));
+  const rec=team.record&&Number.isFinite(team.record.wins)?`${team.record.wins}-${team.record.losses}${team.record.ties?'-'+team.record.ties:''}`:null;
+  const rosterBody=`<div class="mp-roster-card"><div class="text-[15px] font-semibold text-zinc-100">${esc(team.teamName)}</div><p class="m-lead" style="margin-top:4px">${rec?'Record '+esc(rec)+' · ':''}Review the current roster, strengths, needs and plan in Team Overview.</p><a class="ds-btn ds-btn-primary" href="${esc(rosterUrl.href)}">Open Team Overview →</a></div>`;
+  const evidenceBody=`<div class="mp-actions" style="margin:0 0 10px"><button type="button" class="ds-btn ds-btn-secondary ds-btn-sm" onclick="openManagerPhoneView('results')">Open Results &amp; report card</button></div>${managerRecordHtml(rosterId,false,{omitBrief:true,includeMobileDash:false,selector:false})}`;
+  const panel=(key,title,lead,body)=>`<section class="mp-panel" data-mp-panel="${key}" aria-label="${esc(title)}" hidden><button type="button" class="m-back" onclick="managerPhoneBack()">← Manager summary</button><div class="mp-view-title"><div class="ds-kicker">Managers · ${esc(team.teamName)}</div><h2 class="m-section-head">${esc(title)}</h2><p class="m-lead">${esc(lead)}</p></div>${body}</section>`;
+  return `<div class="card rounded-vault-sm px-4 py-3 mp-shell" aria-label="Manager trading performance">
+    <div class="mp-summary">
+      <label class="mp-team-select" for="managerPhoneTeam"><span>Selected manager</span><select id="managerPhoneTeam" aria-label="Selected manager" onchange="selectManagerMobile(this.value)">${options}</select></label>
+      ${briefHtml}
+      <nav class="m-dest-grid mp-nav" aria-label="Manager destinations">
+        <button type="button" class="m-dest" data-mp-dest="trades" onclick="openManagerPhoneView('trades')"><strong>Trades</strong><small>Sent / Received, View trade, Follow assets</small></button>
+        <button type="button" class="m-dest" data-mp-dest="results" onclick="openManagerPhoneView('results')"><strong>Results</strong><small>Trade impact and report card</small></button>
+        <button type="button" class="m-dest" data-mp-dest="roster" onclick="openManagerPhoneView('roster')"><strong>Roster</strong><small>Team overview and plan</small></button>
+        <button type="button" class="m-dest" data-mp-dest="evidence" onclick="openManagerPhoneView('evidence')"><strong>Evidence</strong><small>League evidence and full report</small></button>
+      </nav>
+    </div>
+    ${panel('trades','Trades','Every recorded trade for this manager, with sent and received assets and next steps.',tradesHtml)}
+    ${panel('results','Results','Trade impact and the manager report card for the selected seasons.',resultsBody)}
+    ${panel('roster','Roster','The selected manager’s current team.',rosterBody)}
+    ${panel('evidence','Evidence','Full manager report, league evidence, franchise comparison and methodology.',evidenceBody)}
+  </div>`;
+}
+function syncManagerPhoneView(){
+  if(!isPhoneManagers()){ delete document.body.dataset.mpView; return; }
+  const view=managerPhoneHashView(); managerPhoneView=view; document.body.dataset.mpView=view;
+  const root=document.getElementById('yourRecord'); if(!root) return;
+  root.querySelectorAll('.mp-panel[data-mp-panel]').forEach(p=>{ p.hidden=p.dataset.mpPanel!==view; });
+  root.querySelectorAll('.mp-summary, .mp-nav').forEach(el=>{ el.hidden=view!=='overview'; });
+  root.querySelectorAll('[data-mp-dest]').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.mpDest===view)); });
+}
+function openManagerPhoneView(view, opts={}){
+  if(!isPhoneManagers()) return;
+  if(!['trades','results','roster','evidence','overview'].includes(view)) view='overview';
+  const wasFocused=managerPhoneView!=='overview';
+  const u=new URL(location.href); u.hash=view==='overview'?'':view;
+  const push=opts.push!==false && !wasFocused && view!=='overview';
+  if(push) history.pushState({v:'managers',mpView:view,mpRoster:lastManagerRosterId},'',u);
+  else history.replaceState(history.state||null,'',u);
+  syncManagerPhoneView();
+  const root=document.getElementById('yourRecord');
+  const target=view==='overview'?root?.querySelector('.mp-summary'):root?.querySelector('.mp-panel[data-mp-panel="'+view+'"]');
+  managerPhoneScroll(target||root);
+  const back=view==='overview'?null:target?.querySelector('.m-back'); if(back) back.focus({preventScroll:true});
+}
+function managerPhoneBack(){
+  if(!isPhoneManagers()) return;
+  if(history.state && history.state.mpView){ history.back(); return; }
+  const u=new URL(location.href); u.hash='';
+  history.replaceState(history.state||null,'',u);
+  syncManagerPhoneView();
+  const root=document.getElementById('yourRecord'); managerPhoneScroll(root?.querySelector('.mp-summary')||root);
+  const sel=document.getElementById('managerPhoneTeam'); if(sel) sel.focus({preventScroll:true});
+}
+function selectManagerMobile(rosterId){
+  const state=managerRecordState; if(!state) return;
+  const team=state.teams.find(t=>String(t.rosterId)===String(rosterId)); if(!team) return;
+  inspectorId=rosterId;
+  if(isPhoneManagers()){
+    openManagers.clear();
+    const u=new URL(location.href); u.searchParams.set('team',String(rosterId)); u.hash='';
+    history.replaceState(history.state||null,'',u);
+    renderManagerRecord(rosterId);
+    const root=document.getElementById('yourRecord'); managerPhoneScroll(root);
+    const sel=document.getElementById('managerPhoneTeam'); if(sel) sel.focus({preventScroll:true});
+    return;
+  }
+  toggleManager(rosterId);
+}
+if(window.matchMedia){
+  matchMedia('(max-width:767px)').addEventListener('change',()=>{ if(lastManagerRosterId!=null) renderManagerRecord(lastManagerRosterId); });
+}
+window.addEventListener('popstate',()=>{
+  if(!isPhoneManagers()) return;
+  const h=String(location.hash||'').replace(/^#/,'');
+  if(h && !['trades','results','roster','evidence'].includes(h)) return;
+  const view=managerPhoneHashView(); syncManagerPhoneView();
+  const root=document.getElementById('yourRecord');
+  if(view==='overview') managerPhoneScroll(root?.querySelector('.mp-summary')||root);
+  else { const back=root?.querySelector('.mp-panel[data-mp-panel="'+view+'"] .m-back'); if(back) back.focus({preventScroll:true}); }
+});
 function renderManagerRecord(rosterId){
  lastManagerRosterId = rosterId;
  const box=document.getElementById('yourRecord');if(!box)return;
+ if(isPhoneManagers()){
+   box.innerHTML=managerPhoneHtml(rosterId);
+   box.classList.toggle('hidden',!box.innerHTML);
+   syncManagerPhoneView();
+   return;
+ }
+ delete document.body.dataset.mpView;
  box.innerHTML=managerRecordHtml(rosterId);box.classList.toggle('hidden',!box.innerHTML||openManagers.size>0);
 }
 function initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio, weekErrors, extras = {}) {
@@ -998,6 +1132,12 @@ function initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, manag
   managerRecordState = { careers:VaultTradeOutcomes.careerReports(allGraded), allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio, weekErrors, ...extras };
   const requested=new URLSearchParams(location.search).get('team');
   const chosen=(requested==="mine"?Vault.myTeam(teams):teams.find(t=>String(t.rosterId)===requested))||Vault.myTeam(teams)||teams[0];
+  if(isPhoneManagers()){
+    inspectorId=chosen.rosterId;
+    managerPhoneView=managerPhoneHashView();
+    renderManagerRecord(chosen.rosterId);
+    return;
+  }
   renderManagerRecord(chosen.rosterId);
   if(requested&&(requested==="mine"||String(chosen.rosterId)===requested)){inspectorId=chosen.rosterId;openManagers.add(chosen.rosterId);document.getElementById('yourRecord').classList.add('hidden');}
 }

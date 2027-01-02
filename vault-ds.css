@@ -395,3 +395,36 @@ dialog::backdrop{background:var(--v-overlay);backdrop-filter:blur(2px)}
 .pl-note{font-size:10px;color:var(--v-text-3);line-height:1.45;margin:5px 0 0}
 .pl-empty{font-size:12px;color:var(--v-text-3);line-height:1.5;margin:0}
 .pl-empty p{margin:0 0 7px}
+
+/* ---------- Phone one-task-per-screen helpers (2027-01-02) ----------
+   Desktop keeps the production layout. On phones, each route shows a compact
+   overview plus named destinations; secondary tasks open as focused views. */
+.m-phone-only{display:none}
+@media(min-width:768px){
+  .m-phone-only{display:none!important}
+}
+@media(max-width:767px){
+  .m-desktop-only{display:none!important}
+  .m-phone-only{display:block}
+  .m-phone-only[hidden],[hidden].m-phone-only{display:none!important}
+  .m-dest-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .m-dest{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:64px;padding:11px 26px 11px 12px;border:1px solid var(--v-border);border-radius:var(--v-radius-md);background:var(--v-surface);color:var(--v-text);text-decoration:none;text-align:left;font:inherit;cursor:pointer;position:relative;min-width:0}
+  .m-dest strong{font-size:14px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+  .m-dest small{font-size:11.5px;line-height:1.35;color:var(--v-text-3);overflow-wrap:anywhere}
+  .m-dest::after{content:'›';position:absolute;right:11px;top:12px;color:var(--v-text-3);font-size:17px;line-height:1}
+  .m-dest:hover,.m-dest:focus-visible{border-color:var(--v-border-strong);background:var(--v-surface-raised)}
+  .m-dest.is-primary{border-color:var(--v-gold-line);background:linear-gradient(155deg,rgba(212,175,87,.16),var(--v-surface) 66%)}
+  .m-dest.is-primary strong{color:var(--v-gold-hi);font-weight:700}
+  .m-dest[aria-pressed="true"],.m-dest[aria-current="page"]{border-color:var(--v-gold-line);background:var(--v-gold-soft)}
+  .m-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;margin:0 0 8px;border:1px solid var(--v-border);border-radius:10px;background:var(--v-surface);color:var(--v-text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
+  .m-back:hover,.m-back:focus-visible{border-color:var(--v-gold-line);color:var(--v-gold-hi)}
+  .m-view-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .m-section-head{font-size:17px;font-weight:700;line-height:1.25;margin:0 0 4px;color:var(--v-text)}
+  .m-lead{font-size:12.5px;line-height:1.45;color:var(--v-text-2);margin:0 0 10px}
+  .m-note{font-size:11.5px;line-height:1.45;color:var(--v-text-3)}
+  .m-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .m-actions>.ds-btn,.m-actions>.vault-btn,.m-actions>button,.m-actions>a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .m-chip-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .m-chip-row::-webkit-scrollbar{display:none}
+  #vault-nav .v2-top-brand{min-width:44px;min-height:44px;justify-content:center}
+}

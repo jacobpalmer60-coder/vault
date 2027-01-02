@@ -531,6 +531,7 @@ async function runInteractionResilience(browser, origin, fixture) {
   // 1. Keyboard skip link on home page (Tab + Enter).
   await go('/index.html?audit=1', 750);
   await page.keyboard.press('Tab');
+  await page.waitForTimeout(200); // let the skip-link top transition finish before measuring visibility
   const skip = await page.evaluate(() => { const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null; return { cls: el && el.className, text: el ? el.textContent.replace(/\s+/g, ' ').trim() : '', top: r ? Math.round(r.top) : null, h: r ? Math.round(r.height) : null }; });
   ok('home first Tab focuses the visible skip link', /skip-link/.test(String(skip.cls || '')) && /skip to/i.test(skip.text) && skip.top >= 0 && skip.h >= 44, skip);
   await page.keyboard.press('Enter');
@@ -544,16 +545,27 @@ async function runInteractionResilience(browser, origin, fixture) {
   ok('shared nav pages expose exactly one skip link', skipCount === 1, { skipCount });
   const kbToday = await keyboard(page, 12);
   ok('today first 12 Tab stops have visible focus rings', kbToday.noVisibleRing === 0 && kbToday.sequence.length >= 2, { focused: kbToday.focused, noVisibleRing: kbToday.noVisibleRing, first: kbToday.sequence[0] });
-  const detailsSummary = page.locator('main details summary').first();
+  // The streamlined phone League landing has no disclosure; fall back to the
+  // visible disclosure on the Market landing so keyboard toggle intent is preserved.
+  let detailsSummary = page.locator('main details:visible summary, #main details:visible summary').first();
+  if (!(await detailsSummary.count())) {
+    await go('/market.html?league_id=123&audit=1', 2000);
+    detailsSummary = page.locator('main details:visible summary, #main details:visible summary').first();
+  }
   if (await detailsSummary.count()) {
     const wasOpen = await detailsSummary.evaluate(el => el.parentElement.open);
     await detailsSummary.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(120);
     const nowOpen = await detailsSummary.evaluate(el => el.parentElement.open);
     ok('details summary toggles with Enter', nowOpen !== wasOpen, { wasOpen, nowOpen });
-  } else ok('details summary toggles with Enter', false, 'no details summary on today fixture');
+  } else ok('details summary toggles with Enter', false, 'no visible details summary on today/market fixture');
 
   // 3. Player card dialog opens by pointer and closes with Escape, with focus returned.
   await go('/market.html?league_id=123&audit=1', 2000);
+  if (await page.evaluate(() => innerWidth < 768)) {
+    // Phones open on lookup + overview; open the named Market overview view for its player rows.
+    await page.locator('[data-market-go="all"]').click();
+    await page.locator('#allBody tr td').first().waitFor({ state: 'visible', timeout: 4000 }).catch(() => {});
+  }
   await page.locator('#allBody tr td').first().click({ timeout: 2500 }).catch(() => {});
   await page.waitForTimeout(350);
   const playerLink = page.locator('#lookupBody .player-link').first();
@@ -575,6 +587,12 @@ async function runInteractionResilience(browser, origin, fixture) {
 
   // 4. Checkbox target + keyboard activation on watchlist control.
   await go('/transition.html?league_id=123&audit=1', 1500);
+  if (await page.evaluate(() => innerWidth < 768)) {
+    // Phones show the plan steps as a chooser; open Franchises & ownership before testing its checkbox.
+    await page.locator('[data-ct-go="2"]').click();
+    await page.waitForTimeout(300);
+    await page.locator('[data-ct-step="2"] input[data-dissolve]').first().waitFor({ state: 'attached', timeout: 4000 }).catch(() => {});
+  }
   const cbLabel = page.locator('main label:has(input[data-dissolve])').first();
   let cbResult = { found: false };
   if (await cbLabel.count()) {

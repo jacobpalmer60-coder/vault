@@ -122,9 +122,18 @@
 .v2-panel-heading h2{font-size:15px}
 @media(max-width:640px){.vault-dashboard .dash-rail .ds-card{padding:13px}.home-rail-links a{min-height:50px}}
 /* Phone League home: keep the team summary and the whole weekly chart in the first screen. */
-@media(max-width:360px){#weeklyProduction .wp-range button{padding:0 8px;font-size:11.5px}#weeklyProduction .ds-chart-title{font-size:15px}}
+@media(max-width:360px){#weeklyProduction{padding:8px 10px}#weeklyProduction .wp-range button{padding:0 8px;font-size:11.5px}#weeklyProduction .ds-chart-title{font-size:15px}#weeklyProduction .wp-inspect{margin-top:2px}#weeklyProduction .ds-chart-legend{margin-top:3px}#wpReadout{margin-top:0;line-height:1.25}}
 @media(max-width:640px){main.vault-dashboard{padding-top:10px}.home-kpis{margin:8px 0 6px;gap:6px}.home-kpis .ds-kpi{padding:8px 10px}.home-kpis .ds-kpi-value{font-size:23px}.home-kpis .ds-kpi-sub{font-size:10.5px;line-height:1.3}#weeklyProduction{padding:10px 12px}#weeklyProduction .ds-chart-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;margin-bottom:6px}#weeklyProduction .ds-chart-head>div:first-child{display:contents}#weeklyProduction .ds-chart-title{grid-column:1;grid-row:1;min-width:0;font-size:16px;line-height:1.15}#weeklyProduction .wp-range{grid-column:2;grid-row:1;justify-self:end}#weeklyProduction .ds-chart-sub{grid-column:1/-1;grid-row:2;font-size:11.5px;line-height:1.35;margin-top:0}#weeklyProduction .ds-chart-legend{font-size:10.5px;gap:8px;margin-top:5px}#wpReadout{margin-top:2px;font-size:11px;line-height:1.3}}
 @media(min-width:768px){body .vault-dashboard .dash-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}body .vault-dashboard .dash-action{min-height:94px}}
+/* Phone League overview ends after the summary, chart and four destinations.
+   The old dashboard tabs/workspace stay in the DOM for desktop only. */
+.wp-score-note{font-size:11px;line-height:1.4;color:var(--v-text-3);margin:4px 0 0;overflow-wrap:anywhere}
+.wp-score-note strong{color:var(--v-text-2);font-weight:650}
+@media(max-width:767px){
+  main.vault-dashboard .dashboard-toolbar,main.vault-dashboard .dash-workspace{display:none!important}
+  #sinceVisit{display:none!important}
+  #leagueLinks{margin-bottom:10px}
+}
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -251,13 +260,34 @@ const tile = (label, big, sub = '', cls = '') => `<div class="ds-kpi${cls ? ' ' 
 const row = (left, right = '') => `<div class="flex items-baseline justify-between gap-3 py-2 border-t border-white/5 first:border-t-0 text-[13px]"><span class="min-w-0 text-zinc-200">${left}</span><span class="shrink-0 text-right">${right}</span></div>`;
 
 /* Weekly production chart: real Sleeper matchup scores for completed weeks. */
-const wpState = { full: [], range: 'all', selected: null, avg: 0, observer: null, timer: 0 };
+const wpState = { full: [], range: 'all', selected: null, avg: 0, observer: null, timer: 0, excluded: [], scoring: null };
 /* Two or four across depending on width; never squeezed below readable size. */
 const wpOne = v => Number.isFinite(v) ? v.toFixed(1) : '—';
 const wpShort = v => v.toFixed(1).replace(/\.0$/, '');
 function wpItems() { return wpState.range === 'last6' && wpState.full.length > 6 ? wpState.full.slice(-6) : wpState.full; }
+function wpScoreNoteText() {
+  const s = wpState.scoring, full = wpState.full;
+  if (!s || !full.length) return '';
+  const first = full[0].week, last = full[full.length - 1].week;
+  const span = first === last ? `W${first}` : `W${first}–W${last}`;
+  const pts = Number.isFinite(s.points) ? Math.round(s.points).toLocaleString() : '—';
+  const excl = wpState.excluded.length ? `; ${wpState.excluded.map(w => 'W' + w).join(', ')} excluded (no scores)` : '';
+  return `<strong>PPG:</strong> ${pts} pts ÷ ${s.regularWeeks} regular weeks (${s.window})${s.decisions ? `, not ${s.decisions} H2H + median decisions` : ''}. <strong>Chart avg:</strong> ${full.length} scored weeks (${span})${excl}.`;
+}
+function wpScoreNoteHtml() {
+  const text = wpScoreNoteText();
+  return text ? `<p id="wpScoreNote" class="wp-score-note">${text}</p>` : '';
+}
+function updateScoringLabels() {
+  const s = wpState.scoring; if (!s) return;
+  const rec = $('recordPpgVal'), pts = $('pointsPpgVal'), wks = $('pointsPpgWeeks');
+  if (rec) rec.textContent = s.ppg.toFixed(1);
+  if (pts) pts.textContent = s.ppg.toFixed(1);
+  if (wks) wks.textContent = s.regularWeeks + ' regular weeks';
+  const note = $('wpScoreNote'); if (note) note.innerHTML = wpScoreNoteText();
+}
 function wpSvg(items, avg, width) {
-  const w = Math.max(270, Math.round(width || 320)), h = w < 320 ? 150 : 160, m = { l: 36, r: 12, t: 18, b: 26 };
+  const w = Math.max(270, Math.round(width || 320)), h = w < 320 ? 122 : 136, m = { l: 36, r: 12, t: 18, b: 26 };
   const iw = w - m.l - m.r, ih = h - m.t - m.b;
   const vals = items.map(x => x.pts);
   const hi = Math.max(...vals, avg), lo = Math.min(...vals, avg);
@@ -324,32 +354,38 @@ function wpRender() {
   const first = items[0]?.week, last = items[items.length - 1]?.week;
   const spanLabel = first == null ? '' : first === last ? `W${first}` : `W${first}–W${last}`;
   const showing = wpState.range === 'last6' && full.length > 6
-    ? `Recent weeks (${spanLabel}) · last ${items.length} of ${full.length} recorded weeks`
-    : `Full season (${spanLabel}) · ${full.length} recorded week${full.length === 1 ? '' : 's'}`;
+    ? `Recent weeks (${spanLabel}) · last ${items.length} of ${full.length} weeks with scores`
+    : `Full season (${spanLabel}) · ${full.length} week${full.length === 1 ? '' : 's'} with scores`;
   const wpSub = `Showing ${showing} · Season average ${wpOne(wpState.avg)} pts.`;
-  box.innerHTML = `<div class="ds-chart-head"><div><h3 class="ds-chart-title">Weekly production</h3><p class="ds-chart-sub">${wpSub}</p></div>${hasRange ? `<div class="ds-seg wp-range" role="group" aria-label="Weekly production time range"><button type="button" data-wp-range="all" aria-pressed="${wpState.range === 'all'}">Full season</button><button type="button" data-wp-range="last6" class="wp-secondary" aria-pressed="${wpState.range === 'last6'}" aria-label="Recent weeks: last 6 recorded weeks" title="Recent weeks: last 6 recorded weeks">Recent 6</button></div>` : ''}</div><div class="wp-plot"></div><div class="wp-inspect"><label for="wpWeekSelect">Inspect week</label><select id="wpWeekSelect" aria-label="Inspect a week"><option value="">Choose a week…</option>${items.map((it, i) => `<option value="${i}"${wpState.selected === i ? ' selected' : ''}>Week ${it.week} · ${wpOne(it.pts)} pts</option>`).join('')}</select></div><div class="ds-chart-legend"><span><i style="background:var(--v-positive)"></i>At/above avg</span><span><i style="background:var(--v-negative)"></i>Below avg</span><span><i style="background:var(--v-gold)"></i>Season avg</span></div><p id="wpReadout" class="ds-caption" aria-live="polite">${wpState.selected != null && items[wpState.selected] ? '' : 'Choose a week or tap a bar for details.'}</p>`;
+  box.innerHTML = `<div class="ds-chart-head"><div><h2 class="ds-chart-title">Weekly production</h2><p class="ds-chart-sub">${wpSub}</p></div>${hasRange ? `<div class="ds-seg wp-range" role="group" aria-label="Weekly production time range"><button type="button" data-wp-range="all" aria-pressed="${wpState.range === 'all'}">Full season</button><button type="button" data-wp-range="last6" class="wp-secondary" aria-pressed="${wpState.range === 'last6'}" aria-label="Recent weeks: last 6 recorded weeks" title="Recent weeks: last 6 recorded weeks">Recent 6</button></div>` : ''}</div><div class="wp-plot"></div><div class="wp-inspect"><label for="wpWeekSelect">Inspect week</label><select id="wpWeekSelect" aria-label="Inspect a week"><option value="">Choose a week…</option>${items.map((it, i) => `<option value="${i}"${wpState.selected === i ? ' selected' : ''}>Week ${it.week} · ${wpOne(it.pts)} pts</option>`).join('')}</select></div><div class="ds-chart-legend"><span><i style="background:var(--v-positive)"></i>At/above avg</span><span><i style="background:var(--v-negative)"></i>Below avg</span><span><i style="background:var(--v-gold)"></i>Season avg</span></div><p id="wpReadout" class="ds-caption" aria-live="polite">${wpState.selected != null && items[wpState.selected] ? '' : 'Choose a week or tap a bar for details.'}</p>${wpScoreNoteHtml()}`;
   box.querySelectorAll('[data-wp-range]').forEach(b => b.onclick = () => { wpState.range = b.dataset.wpRange; wpState.selected = null; wpRender(); });
   const weekSelect = $('wpWeekSelect'); if (weekSelect) weekSelect.onchange = () => { if (weekSelect.value !== '') wpSelect(Number(weekSelect.value)); };
   wpDraw();
   if (wpState.selected != null) wpSelect(wpState.selected);
 }
-async function renderWeeklyProduction(leagueId, me, teams) {
+async function renderWeeklyProduction(leagueId, me, teams, league) {
   const box = $('weeklyProduction'); if (!box) return;
   const rec = me.record, games = rec ? (rec.wins || 0) + (rec.losses || 0) + (rec.ties || 0) : 0;
   if (!/^[0-9]{10,24}$/.test(String(leagueId || '')) || !games) {
-    box.innerHTML = `<div class="ds-chart-head"><div><h3 class="ds-chart-title">Weekly production</h3><p class="ds-chart-sub">Points scored each week once games are completed.</p></div></div><div class="ds-empty"><strong>No completed weeks yet</strong><span>Weekly production appears after your first game is recorded in Sleeper.</span></div>`;
+    box.innerHTML = `<div class="ds-chart-head"><div><h2 class="ds-chart-title">Weekly production</h2><p class="ds-chart-sub">Points scored each week once games are completed.</p></div></div><div class="ds-empty"><strong>No completed weeks yet</strong><span>Weekly production appears after your first game is recorded in Sleeper.</span></div>`;
     return;
   }
   box.setAttribute('aria-busy', 'true');
-  box.innerHTML = `<div class="ds-chart-head"><div><h3 class="ds-chart-title">Weekly production</h3><p class="ds-chart-sub">Loading weekly scores…</p></div></div><div class="ds-skeleton" style="height:150px;border-radius:12px"></div>`;
+  box.innerHTML = `<div class="ds-chart-head"><div><h2 class="ds-chart-title">Weekly production</h2><p class="ds-chart-sub">Loading weekly scores…</p></div></div><div class="ds-skeleton" style="height:150px;border-radius:12px"></div>`;
   const load = async () => {
     box.setAttribute('aria-busy', 'true');
     try {
       const weeks = 18;
       const rows = await Promise.all(Array.from({ length: weeks }, (_, i) => Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/matchups/${i + 1}`, 4).catch(() => null)));
-      const items = [];
+      const items = [], excluded = [];
       rows.forEach((r, idx) => {
-        const arr = Array.isArray(r) ? r : [], mine = arr.find(x => String(x.roster_id) === String(me.rosterId));
+        const arr = Array.isArray(r) ? r : [];
+        if (!arr.length) return;
+        // A league-wide all-zero matchup week has not been scored (for example
+        // Sleeper's unused Week 18 rows). Leave it out of the chart and average.
+        const leagueScored = arr.some(x => (Number.isFinite(x.points) && x.points > 0) || (Number.isFinite(x.custom_points) && x.custom_points > 0));
+        if (!leagueScored) { excluded.push(idx + 1); return; }
+        const mine = arr.find(x => String(x.roster_id) === String(me.rosterId));
         const pts = mine ? (Number.isFinite(mine.points) ? mine.points : Number.isFinite(mine.custom_points) ? mine.custom_points : null) : null;
         if (!Number.isFinite(pts)) return;
         const opp = mine.matchup_id != null ? arr.find(x => x.matchup_id === mine.matchup_id && String(x.roster_id) !== String(me.rosterId)) : null;
@@ -357,15 +393,23 @@ async function renderWeeklyProduction(leagueId, me, teams) {
         items.push({ week: idx + 1, pts, oppPts: opp && Number.isFinite(opp.points) ? opp.points : null, opp: oppTeam?.teamName || null });
       });
       if (items.length < 2) throw new Error('Weekly scores unavailable');
-      wpState.full = items; wpState.avg = items.reduce((s, x) => s + x.pts, 0) / items.length;
+      const clock = Vault.regularClock(league?.settings || {}, games);
+      const regWindow = clock.first === clock.end ? 'W' + clock.first : 'W' + clock.first + '–W' + clock.end;
+      const regScored = items.filter(x => x.week >= clock.first && x.week <= clock.end).length;
+      const regularWeeks = regScored || Math.max(1, clock.done - clock.first + 1);
+      const pf = Number.isFinite(me.record?.fpts) ? me.record.fpts : null;
+      wpState.full = items; wpState.excluded = excluded;
+      wpState.avg = items.reduce((s, x) => s + x.pts, 0) / items.length;
+      wpState.scoring = pf !== null && regularWeeks ? { points: pf, regularWeeks, window: regWindow, decisions: games, perWeek: clock.perWeek, ppg: pf / regularWeeks } : null;
       wpState.range = 'all'; wpState.selected = null;
       box.removeAttribute('aria-busy');
       wpRender();
+      updateScoringLabels();
       if (!wpState.observer && window.ResizeObserver) { wpState.observer = new ResizeObserver(() => { clearTimeout(wpState.timer); wpState.timer = setTimeout(() => { if (wpState.full.length && $('weeklyProduction')?.querySelector('.wp-plot')) wpDraw(); }, 120); }); wpState.observer.observe(box); }
     } catch (e) {
       box.removeAttribute('aria-busy');
-      box.innerHTML = `<div class="ds-chart-head"><div><h3 class="ds-chart-title">Weekly production</h3><p class="ds-chart-sub">Points scored each week against your season average.</p></div></div><div class="ds-empty ds-error"><strong>Weekly scores could not be loaded</strong><span>Sleeper did not return matchup scores for these weeks. Your record and scoring averages are still current.</span><button type="button" class="ds-btn ds-btn-sm ds-btn-secondary" id="wpRetry">Try again</button></div>`;
-      const retry = $('wpRetry'); if (retry) retry.onclick = () => { box.innerHTML = `<div class="ds-chart-head"><div><h3 class="ds-chart-title">Weekly production</h3><p class="ds-chart-sub">Loading weekly scores…</p></div></div><div class="ds-skeleton" style="height:150px;border-radius:12px"></div>`; load(); };
+      box.innerHTML = `<div class="ds-chart-head"><div><h2 class="ds-chart-title">Weekly production</h2><p class="ds-chart-sub">Points scored each week against your season average.</p></div></div><div class="ds-empty ds-error"><strong>Weekly scores could not be loaded</strong><span>Sleeper did not return matchup scores for these weeks. Your record and scoring averages are still current.</span><button type="button" class="ds-btn ds-btn-sm ds-btn-secondary" id="wpRetry">Try again</button></div>`;
+      const retry = $('wpRetry'); if (retry) retry.onclick = () => { box.innerHTML = `<div class="ds-chart-head"><div><h2 class="ds-chart-title">Weekly production</h2><p class="ds-chart-sub">Loading weekly scores…</p></div></div><div class="ds-skeleton" style="height:150px;border-radius:12px"></div>`; load(); };
     }
   };
   load();
@@ -557,7 +601,13 @@ function renderRosterMap(me,teams,profile){
     }
     const games = me.record ? (me.record.wins || 0) + (me.record.losses || 0) + (me.record.ties || 0) : 0;
     const pf = Number.isFinite(me.record?.fpts) ? me.record.fpts : null, pa = Number.isFinite(me.record?.fptsAgainst) && me.record.fptsAgainst > 0 ? me.record.fptsAgainst : null;
-    const ppg = games && pf !== null ? pf / games : null;
+    // Sleeper fpts is weekly production. Records count head-to-head plus median
+    // decisions (2 per week when league_average_match=1), so PPG divides by
+    // regular-season weeks, not decisions. Weekly matchup data refines the count.
+    const scoringClock = Vault.regularClock(league.settings || {}, games);
+    const regularWeeks = games ? Math.max(1, scoringClock.done - scoringClock.first + 1) : 0;
+    const scoringWindow = scoringClock.first === scoringClock.end ? 'W' + scoringClock.first : `W${scoringClock.first}–W${scoringClock.end}`;
+    const ppg = games && pf !== null && regularWeeks ? pf / regularWeeks : null;
     const recordRank = games ? 1 + [...teams].filter(t => {
       const g = t.record ? (t.record.wins || 0) + (t.record.losses || 0) + (t.record.ties || 0) : 0; if (!g) return false;
       const w = (t.record.wins || 0) + .5 * (t.record.ties || 0), mw = (me.record.wins || 0) + .5 * (me.record.ties || 0);
@@ -567,18 +617,19 @@ function renderRosterMap(me,teams,profile){
     document.getElementById('homeAssetHistory')?.setAttribute('href', Vault.linkTo('trade_grades.html', leagueId) + '&section=lineage');
     const by = key => teams.every(t=>Number.isFinite(t[key])&&t[key]>=0)?1+teams.filter(t=>t[key]>me[key]).length:null;
     const recordBig = me.record ? `${me.record.wins}-${me.record.losses}${me.record.ties ? `-${me.record.ties}` : ''}` : 'Unavailable';
-    const recordSub = me.record ? (games ? `${recordRank === null ? 'Rank unavailable' : ord(recordRank) + ' place'}${ppg !== null ? ' · ' + ppg.toFixed(1) + ' PPG' : ''}` : 'No games played yet') : 'Sleeper did not return a team record.';
+    const recordSub = me.record ? (games ? `${recordRank === null ? 'Rank unavailable' : ord(recordRank) + ' place'}${ppg !== null ? ` · <span id="recordPpgVal" title="Points per regular-season week · ${regularWeeks} weeks (${scoringWindow})">${ppg.toFixed(1)}</span> PPG` : ''}` : 'No games played yet') : 'Sleeper did not return a team record.';
     const valueOk = Number.isFinite(me.overall) && me.overall >= 0;
     const valueRank = by('overall');
     const valueBig = valueOk ? Math.round(me.overall).toLocaleString() : 'Unavailable';
     const valueSub = valueOk ? (valueRank === null ? 'Rank unavailable' : `${ord(valueRank)} of ${teams.length}`) : 'Roster value data is unavailable for this league.';
     const pointsOk = pf !== null && games > 0 && ppg !== null;
+    const pointsPpgSub = `<span id="pointsPpgVal" title="Sleeper season points divided by regular-season weeks, not head-to-head + median decisions">${ppg !== null ? ppg.toFixed(1) : '—'}</span> PPG · <span id="pointsPpgWeeks">${regularWeeks || '—'} regular weeks</span>${scoringWindow ? ` (${scoringWindow})` : ''}`;
     const oddsOk = me.projected && Number.isFinite(me.projected.playoffPct);
     if (isPhone) {
       $('tiles').innerHTML = [
         tile('Team record', recordBig, recordSub, 'is-primary'),
         tile('Roster value', valueBig, valueSub, 'is-primary'),
-        tile('Points scored', pointsOk ? Math.round(pf).toLocaleString() : 'Unavailable', pointsOk ? `${ppg.toFixed(1)} PPG${pa !== null ? ` · ${Math.round(pa).toLocaleString()} against` : ''}` : (games ? 'Sleeper did not return season scoring totals.' : 'Season scoring appears after week 1.')),
+        tile('Points scored', pointsOk ? Math.round(pf).toLocaleString() : 'Unavailable', pointsOk ? pointsPpgSub : (games ? 'Sleeper did not return season scoring totals.' : 'Season scoring appears after week 1.')),
         tile('Playoff odds', oddsOk ? pct(me.projected.playoffPct) : 'Unavailable', oddsOk ? `Title odds ${Number.isFinite(me.projected?.championshipPct) ? pct(me.projected.championshipPct) : 'unavailable'}` : 'Playoff odds are unavailable for this league.')
       ].join('');
     } else {
@@ -609,7 +660,7 @@ function renderRosterMap(me,teams,profile){
         $('leagueLinks').prepend(el);
       }catch(e){}
     })();
-    if (isPhone) renderWeeklyProduction(leagueId, me, teams).catch(e => console.warn('Weekly production unavailable', e));
+    if (isPhone) renderWeeklyProduction(leagueId, me, teams, league).catch(e => console.warn('Weekly production unavailable', e));
     const mode=Vault.teamMode(me),profile=Vault.positionalProfile(me,teams),evidence=VaultLeagueIntelligence.liveEvidence(teams);
     const own=evidence.find(r=>String(r.rosterId)===String(me.rosterId));
     const modeLabel={contend:'Compete now',rebuild:'Build for the future',flexible:'Keep your options open'}[mode]||'Review your roster';

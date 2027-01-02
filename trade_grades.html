@@ -135,6 +135,47 @@
   .grade-card{padding:11px 12px}
   .ds-kpi-value{font-size:22px}
 }
+/* Phone one-task-per-screen: search/filter + compact list first; League evidence
+   is a focused view. Desktop keeps the production layout. */
+.grade-phone-bar,.grade-phone-evidence-head{display:none}
+#moreGrades[hidden]{display:none!important}
+@media(max-width:767px){
+  .grade-phone-bar{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+  .grade-phone-bar .ds-btn{min-height:44px}
+  .grade-phone-evidence-head{align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .grade-phone-evidence-head .m-back{margin:0}
+  #gradesView:not(.phone-evidence-open) > #gradesOverview,
+  #gradesView:not(.phone-evidence-open) > #tradeEvidence{display:none!important}
+  #gradesView.phone-evidence-open > .trade-subnav,
+  #gradesView.phone-evidence-open > .vault-view-tabs,
+  #gradesView.phone-evidence-open > .vault-page-tools,
+  #gradesView.phone-evidence-open > #leagueGradeFilters,
+  #gradesView.phone-evidence-open > #teamFilterBar,
+  #gradesView.phone-evidence-open > #gradeListCount,
+  #gradesView.phone-evidence-open > #list,
+  #gradesView.phone-evidence-open > #empty,
+  #gradesView.phone-evidence-open > #moreGrades,
+  #gradesView.phone-evidence-open > .grade-phone-bar{display:none!important}
+  #gradesView.phone-evidence-open > .grade-phone-evidence-head{display:flex;order:0}
+  #gradesView.phone-evidence-open > #gradesOverview{display:block;order:1;margin-top:0}
+  #gradesView.phone-evidence-open > #gradesOverview[hidden]{display:none!important}
+  #gradesView.phone-evidence-open > #tradeEvidence{display:block;order:2;margin-top:0!important}
+  #gradesView.phone-evidence-open > #tradeEvidence.hidden{display:none!important}
+  #main.phone-evidence-open > div.mb-4{display:none!important}
+  /* Compact list: one takeaway + team verdicts; Sent/Received assets open in the detail. */
+  .grade-phone-compact .grade-line{display:none!important}
+  .grade-phone-compact .grade-card{padding:10px 11px}
+  .grade-phone-compact .grade-card-top{margin-bottom:6px}
+  .grade-phone-compact .grade-card-teams{gap:6px}
+  .grade-phone-compact .grade-team-block{padding:7px 9px;gap:4px}
+  .grade-phone-compact .grade-card-foot{display:none}
+  /* Detail: Sent/Received per team on phones, Follow assets stays beside the package. */
+  .grade-phone-sent{display:flex;gap:7px;align-items:flex-start;min-width:0;margin-bottom:6px}
+  .grade-phone-takeaway{margin-bottom:8px}
+  /* Named detail views as a readable two-column chooser, not a cramped strip. */
+  .grade-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible;padding:0}
+  .grade-tabs .grade-tab{width:100%;white-space:normal;min-height:44px;padding:6px 8px;text-align:center;line-height:1.2}
+}
 @media(prefers-reduced-motion:reduce){.grade-card{transition:none}.grade-card:active{transform:none}}
 </style></head>
 <body class="text-zinc-100 antialiased">
@@ -154,6 +195,10 @@
     <a id="subnavHistory" href="trade_grades.html?section=history">Trade History</a>
     <a id="subnavLineage" href="trade_grades.html?section=lineage">Trade Lineage</a>
   </nav>
+  <div id="phoneEvidenceHead" class="grade-phone-evidence-head m-phone-only" aria-hidden="true">
+    <button id="phoneEvidenceBack" type="button" class="m-back" onclick="closePhoneEvidence()">← Back to trades</button>
+    <h2 class="m-section-head" style="margin:0">League evidence</h2>
+  </div>
 
   <section id="gradesOverview" class="grades-overview" aria-label="Trade performance overview">
     <div class="grades-overview-head"><div><h2>Trade performance</h2><p>Loading league trades…</p></div></div>
@@ -170,8 +215,11 @@
   </div>
 
   <div id="teamFilterBar" class="hidden mb-4"></div>
+  <div class="grade-phone-bar m-phone-only">
+    <button id="phoneEvidenceBtn" type="button" class="ds-btn ds-btn-secondary ds-btn-sm" onclick="openPhoneEvidence()">League evidence ›</button>
+  </div>
   <p id="gradeListCount" class="text-[12px] text-zinc-400 mb-2" role="status" aria-live="polite"></p>
-  <div id="list" class="vault-grades-grid"></div>
+  <div id="list" class="vault-grades-grid grade-phone-compact"></div>
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="ds-btn ds-btn-secondary hidden mx-auto mt-4">Show more trades</button>
   <div id="tradeEvidence" class="vault-evidence hidden mt-4" role="status" aria-live="polite"></div>
@@ -1075,21 +1123,25 @@ function renderGrade(g) {
         ${agedText(g) ? `<div class="text-[12px] text-zinc-400 mt-1.5">${agedText(g)}</div>` : ''}
         ${confidenceBandText(g)}
       </div>`;
+  const phoneSent = list => `<div class="grade-phone-sent m-phone-only"><span class="grade-line-label is-sent">Sent</span><span class="grade-line-assets">${list?.length ? list.map(a => gradeAssetChip(a)).join('') : '<span class="text-[12px] text-zinc-400">Nothing</span>'}</span></div>`;
   const assetGrid = `
       <div class="grade-self-actions"><a href="${Vault.escapeHtml(tradeSubnavHref('trade_grades.html','lineage'))}">Trace assets in Trade Lineage</a></div>
       <div class="grid md:grid-cols-2 gap-4 mb-3">
         <div>
+          ${phoneSent(g.toB)}
           <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamA)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historicalStrategy?.A ? '· estimated strategy' : g.historyFitUnavailable ? (g.valuedAt==='trade'?'· value only':'· current prices only') : '· ' + Vault.MODE_LABEL[g.timelineA.mode]}</span></div>
           <div class="text-[13px]">${assetChips(g.toA, true)}</div>
           ${sideValueLine(g.toA)}
         </div>
         <div>
+          ${phoneSent(g.toA)}
           <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamB)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historicalStrategy?.B ? '· estimated strategy' : g.historyFitUnavailable ? (g.valuedAt==='trade'?'· value only':'· current prices only') : '· ' + Vault.MODE_LABEL[g.timelineB.mode]}</span></div>
           <div class="text-[13px]">${assetChips(g.toB, true)}</div>
           ${sideValueLine(g.toB)}
         </div>
       </div>`;
-  const overview = `${gradeWhyHtml(g)}${assetGrid}${VaultTradeOutcomes.comparisonHtml(g)}`;
+  const phoneTakeaway = `<p class="grade-takeaway m-phone-only grade-phone-takeaway">${Vault.escapeHtml(tradeTakeaway(g))}</p>`;
+  const overview = `${phoneTakeaway}${gradeWhyHtml(g)}${assetGrid}${VaultTradeOutcomes.comparisonHtml(g)}`;
   const fairness = `<div class="mb-4">${g.historyFitUnavailable ? historicalPricePanel(g) : Vault.fairnessPanelHtml(g.fairness, g.bandPct, g.teamA.teamName, g.teamB.teamName, `${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off`, null)}</div>`;
   const pricePanelInner = `${fairness}<div class="grade-panel-copy"><h3 class="grade-panel-title">What each side paid</h3>${priceBlock}</div>`;
   const timingInner = `${marketReturnHtml(g)}`;
@@ -1284,7 +1336,9 @@ function renderList() {
   const countEl = document.getElementById('gradeListCount');
   countEl.textContent = rows.length ? 'Showing ' + listed + ' of ' + rows.length + ' matching trades' : 'No trades match the selected filters';
   const more = document.getElementById('moreGrades');
-  more.classList.toggle('hidden', listed === rows.length);
+  const noMore = listed === rows.length;
+  more.classList.toggle('hidden', noMore);
+  more.hidden = noMore;
   more.textContent = 'Show next ' + Math.min(gradePageSize(), rows.length-listed) + ' trades';
   if (!rows.length) {
     list.innerHTML = '';
@@ -1463,6 +1517,48 @@ function applyPageSection(){
     if(method && method.hidden) method.hidden = false;
   }
 }
+/* Phone-focused League evidence view. Desktop never activates it (CSS + guard). */
+let phoneEvidenceReturnY = 0;
+function phoneEvidenceOpenNow(){
+  return matchMedia('(max-width:767px)').matches && location.hash === '#evidence' && pageSection !== 'lineage';
+}
+function syncPhoneEvidence(restore){
+  const gv = document.getElementById('gradesView'); if(!gv) return;
+  const open = phoneEvidenceOpenNow(), was = gv.classList.contains('phone-evidence-open');
+  gv.classList.toggle('phone-evidence-open', open);
+  const mainEl = document.getElementById('main'); if(mainEl) mainEl.classList.toggle('phone-evidence-open', open);
+  const head = document.getElementById('phoneEvidenceHead'); if(head) head.setAttribute('aria-hidden', String(!open));
+  if(open && !was){ try{ window.scrollTo(0, 0); }catch{} const back = document.getElementById('phoneEvidenceBack'); if(back) back.focus({preventScroll:true}); }
+  if(!open && was && restore){
+    const y = phoneEvidenceReturnY, run = () => { try{ window.scrollTo(0, y); }catch{} };
+    run(); requestAnimationFrame(run); setTimeout(run, 0);
+  }
+}
+function openPhoneEvidence(){
+  const gv = document.getElementById('gradesView'); if(!gv) return;
+  phoneEvidenceReturnY = Math.round(window.scrollY || 0);
+  const u = new URL(location.href); u.hash = 'evidence';
+  try{
+    const snap = typeof currentListSnapshot === 'function' ? currentListSnapshot() : null;
+    if(snap) history.replaceState(Object.assign({}, history.state || {}, { vaultList: snap }), '', location.href);
+    history.pushState(Object.assign({}, history.state || {}, { vaultPhoneEvidence: true }), '', u);
+  }catch{ location.hash = 'evidence'; }
+  syncPhoneEvidence(false);
+  try{ window.scrollTo(0, 0); }catch{}
+  const back = document.getElementById('phoneEvidenceBack'); if(back && back.focus) back.focus({preventScroll:true});
+}
+function closePhoneEvidence(){
+  const gv = document.getElementById('gradesView'); if(!gv || !gv.classList.contains('phone-evidence-open')) return;
+  if(history.state && history.state.vaultPhoneEvidence){ history.back(); return; }
+  const y = phoneEvidenceReturnY;
+  const u = new URL(location.href); u.hash = '';
+  try{ history.replaceState(history.state || null, '', u); }catch{}
+  gv.classList.remove('phone-evidence-open');
+  const mainEl = document.getElementById('main'); if(mainEl) mainEl.classList.remove('phone-evidence-open');
+  const head = document.getElementById('phoneEvidenceHead'); if(head) head.setAttribute('aria-hidden', 'true');
+  const run = () => { try{ window.scrollTo(0, y); }catch{} };
+  run(); requestAnimationFrame(run);
+}
 function ensureAssetLifecycle(){
   if(window.AssetLifecycle) return Promise.resolve(window.AssetLifecycle);
   if(!assetLifecyclePromise){
@@ -1491,6 +1587,7 @@ async function init() {
   let loadStopped = false;
   setupTradeSubnav();
   applyPageSection();
+  syncPhoneEvidence(false);
   const lineageTradeInput = document.getElementById('lineageTradeSearch');
   if(lineageTradeInput) lineageTradeInput.addEventListener('input', renderLineageTradeResults);
   try {
@@ -1527,6 +1624,7 @@ async function init() {
     if (target || targetUnpriced) { const clean = new URL(location.href); clean.hash = ''; history.replaceState(null, '', clean); }
     renderList(); syncGradeUrl('replace');
     applyPageSection();
+    syncPhoneEvidence(false);
     if(pageSection === 'lineage' && window._assetLifecycleModel) renderLineageExplorer();
     document.getElementById('tradeEvidence').classList.remove('hidden');
     if (target) showGradeDirect(target, {fromLink: true});
@@ -1574,10 +1672,13 @@ addEventListener('popstate', e => {
   applyGradeUrlState(st.vaultList || null);
   if(st.vaultList && Number.isFinite(Number(st.vaultList.scrollY))){
     const y = Number(st.vaultList.scrollY);
-    const restore = () => { try { window.scrollTo(0, y); } catch {} };
+    const restore = () => { try{ window.scrollTo(0, y); }catch{} };
     restore(); setTimeout(restore, 0); requestAnimationFrame(restore);
   }
 });
+addEventListener('popstate', () => syncPhoneEvidence(true));
+addEventListener('hashchange', () => syncPhoneEvidence(true));
+if(matchMedia) matchMedia('(max-width:767px)').addEventListener?.('change', () => syncPhoneEvidence(false));
 init();
 </script>
 </body>

@@ -22,6 +22,7 @@ let historicalRosterAttempts=0;
 const Vault={
   ${sharedNames}
   getLeagueId:()=> '123',getMyTeamId:()=>1,linkTo:(p,id)=>p+'?league_id='+(id||'123'),
+  regularClock(s={},decisions=0){const first=Number(s.start_week??1),end=Number(s.playoff_week_start??15)-1,perWeek=Number(s.league_average_match)===1?2:1;const done=Math.min(end,first-1+Math.floor(decisions/perWeek));return {first,end,perWeek,done,left:Math.max(0,end-done)};},
   escapeHtml:s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),
   buildLeagueTeams:async()=>({league:{name:'Fixture League',season:'2026',settings:{playoff_teams:4}},
     teams:Array.from({length:6},(_,i)=>({rosterId:i+1,teamName:'Team '+(i+1),record:{wins:i+1,losses:10-i},
@@ -279,30 +280,36 @@ async function main(){
       assert.equal(snapshotVersion,fs.readFileSync(path.join(ROOT,'today.html'),'utf8').match(/vault-core\.js\?v=(\w+)/)[1]);
       assert.equal(await page.evaluate(()=>window.screens),1);
       assert.equal(await page.evaluate(()=>window.historyLoads||0),0);
-      assert.match(await page.locator('#recentEvents a').getAttribute('href'),/trade_grades.html\?league_id=123#trade-998$/);
-      assert.match(await page.locator('#recentEvents').innerText(),/Some weeks unavailable/);
-      await page.locator('#weeklyMoves summary').click();
-      await page.locator('#moveBox').filter({hasText:'unavailable'}).waitFor();
-      assert.equal(await page.evaluate(()=>window.historyLoads),1);
-      await page.locator('#weeklyMoves summary').click();
+      if(width>=768){
+        assert.match(await page.locator('#recentEvents a').getAttribute('href'),/trade_grades.html\?league_id=123#trade-998$/);
+        assert.match(await page.locator('#recentEvents').innerText(),/Some weeks unavailable/);
+        await page.locator('#weeklyMoves summary').click();
+        await page.locator('#moveBox').filter({hasText:'unavailable'}).waitFor();
+        assert.equal(await page.evaluate(()=>window.historyLoads),1);
+        await page.locator('#weeklyMoves summary').click();
+        assert.equal(await page.locator('#teamDetails').getAttribute('open'),null,'Optional details stay collapsed');
+        assert.ok(await page.locator('.dash-league-links [data-vault-page="trade_grades.html"]').isVisible());
+        assert.equal(await page.locator('#v2BoardRows .v2-board-row').count(),4);
+        assert.equal(await page.locator('#v2BoardRows .is-mine').count(),1);
+        assert.equal(await page.locator('#v2RosterMap .v2-position').count(),5);
+        assert.equal(await page.locator('#v2RosterMap .v2-need').count(),1);
+        await page.locator('#v2BoardLineup').click();
+        assert.equal(await page.locator('#v2BoardLineup').getAttribute('aria-pressed'),'true');
+        assert.ok((await page.locator('#v2BoardNote').innerText()).includes('not actual fantasy points'));
+        await page.locator('#v2BoardValue').click();
+      }else{
+        assert.equal(await page.locator('#tiles > div').count(),4);
+        assert.ok(await page.locator('#tiles').isVisible(),'Headline metrics visible without disclosure');
+        assert.equal(await page.locator('.dashboard-toolbar:visible, .dash-workspace:visible, #sinceVisit:visible').count(),0,'old League dashboard is hidden on phones');
+        assert.equal(await page.locator('#leagueLinks a').count(),4,'League phones end with four shortcuts');
+        for(const id of ['linkTeamOverview','linkManagers','linkStandings','linkDraft'])assert.ok(await page.locator('#'+id).isVisible(),'phone League destination '+id);
+        assert.equal(await page.locator('#dashboardLoading').isVisible(),false);
+      }
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Dashboard overflow '+width);
       await page.locator(width<768?'#vnAllTools':'#v2DirectoryOpen').click();
       await page.locator('#vnSettings').click();
       await page.waitForFunction(()=>document.activeElement?.id==='vnDensity');
       await page.keyboard.press('Escape');
-      assert.equal(await page.locator('#tiles > div').count(),4);
-      assert.ok(await page.locator('#tiles').isVisible(),'Headline metrics visible without disclosure');
-      assert.equal(await page.locator('#teamDetails').getAttribute('open'),null,'Optional details stay collapsed');
-      assert.ok(await page.locator('.dash-league-links [data-vault-page="trade_grades.html"]').isVisible());
-      assert.equal(await page.locator('#dashboardLoading').isVisible(),false);
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Dashboard overflow '+width);
-      assert.equal(await page.locator('#v2BoardRows .v2-board-row').count(),4);
-      assert.equal(await page.locator('#v2BoardRows .is-mine').count(),1);
-      assert.equal(await page.locator('#v2RosterMap .v2-position').count(),5);
-      assert.equal(await page.locator('#v2RosterMap .v2-need').count(),1);
-      await page.locator('#v2BoardLineup').click();
-      assert.equal(await page.locator('#v2BoardLineup').getAttribute('aria-pressed'),'true');
-      assert.ok((await page.locator('#v2BoardNote').innerText()).includes('not actual fantasy points'));
-      await page.locator('#v2BoardValue').click();
       await page.locator(width<768?'#vnAllTools':'#v2DirectoryOpen').click();
       assert.ok(await page.locator('#v2Directory').isVisible(),'Workspace directory available '+width);
       assert.equal(await page.locator('#v2DirectoryResults a[data-workspace-key]:visible').count(),width<768?26:13,(width<768?'Unified mobile workspace directory ':'Deployed desktop workspace directory ')+width);
@@ -346,6 +353,22 @@ async function main(){
       await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture,contentType:'text/javascript'}));
       await page.goto(origin+'/draft.html?league_id=123',{waitUntil:'domcontentloaded'});
       await page.locator('#draftContent:not(.hidden)').waitFor();
+      if(width<640){
+        assert.ok(await page.locator('#draftPhoneOverview').isVisible(),'Draft phone landing shows named tasks');
+        assert.equal(await page.locator('#draftContent').getAttribute('data-draft-view'),'overview');
+        assert.equal(await page.locator('#draftPhoneOverview [data-draft-open]').count(),8,'eight focused Draft tasks');
+        assert.equal(await page.locator('#pickRows').isVisible(),false,'old pick table is not appended to the phone Draft landing');
+        assert.ok((await page.locator('#draftSummary').innerText()).includes('Team 1'));
+        await page.locator('[data-draft-open="order"]').click();
+        await page.waitForFunction(()=>document.getElementById('draftContent')?.dataset.draftView==='order');
+        assert.equal(await page.locator('#draftOrderPanel').evaluate(el=>el.open),true,'Draft order board opens in its focused phone view');
+        assert.ok(await page.locator('#draftOrderPanel').isVisible(),'Draft order view is visible');
+        await page.locator('#draftPhoneFocusHead [data-draft-back]').click();
+        await page.waitForFunction(()=>document.getElementById('draftContent')?.dataset.draftView==='overview');
+        assert.ok(await page.locator('#draftPhoneOverview').isVisible(),'Back from Draft order returns to the overview');
+        await page.locator('[data-draft-open="picks"]').click();
+        await page.waitForFunction(()=>document.getElementById('draftContent')?.dataset.draftView==='picks');
+      }
       assert.equal(await page.locator('#orderRows tr').count(),6);
       const firstPickCount=width<640?6:12;
       assert.equal(await page.locator('#pickRows tr').count(),firstPickCount);
@@ -363,11 +386,6 @@ async function main(){
       assert.ok((await page.locator('#draftSummary').innerText()).includes('Team 1'));
       assert.ok((await page.locator('#draftCapitalIntel').innerText()).includes('League draft-capital concentration'));
       if(width<640){
-        assert.equal(await page.locator('#draftOrderPanel').evaluate(el=>el.open),false,'Draft order board collapsed on phones');
-        assert.equal(await page.locator('#mpfPanel').evaluate(el=>el.open),false,'MPF board collapsed on phones');
-        assert.equal(await page.locator('#capitalPanel').evaluate(el=>el.open),false,'Draft capital board collapsed on phones');
-        await page.locator('#draftOrderPanel > summary').click();
-        assert.equal(await page.locator('#draftOrderPanel').evaluate(el=>el.open),true,'Draft order board expands on phones');
         const pickLink=await page.locator('#pickRows a.vault-link').first().boundingBox();
         assert.ok(pickLink&&pickLink.height>=30,'Draft dense link touch target '+width+': '+(pickLink&&pickLink.height));
       } else {
@@ -380,10 +398,22 @@ async function main(){
       await page.waitForFunction(()=>document.querySelector('#teamFilter')?.value==='all');
       assert.ok((await page.locator('#draftSummary').innerText()).includes('Team 1'),'Draft Back restores the previous team filter');
       await page.locator('#teamFilter').selectOption('all');
-      await page.locator('#draftFormatDetails > summary').click();
+      if(width<640){
+        if((await page.locator('#draftContent').getAttribute('data-draft-view'))!=='overview'){
+          await page.locator('#draftPhoneFocusHead [data-draft-back]').click();
+          await page.waitForFunction(()=>document.getElementById('draftContent')?.dataset.draftView==='overview');
+        }
+        await page.locator('[data-draft-open="more"]').click();
+        await page.waitForFunction(()=>document.getElementById('draftContent')?.dataset.draftView==='more');
+      }
+      if(!(await page.locator('#draftFormatDetails').evaluate(el=>el.open))) await page.locator('#draftFormatDetails > summary').click();
       await page.locator('#roundStyle').selectOption('3rr');
       assert.equal(new URL(page.url()).searchParams.get('roundStyle'),null);
       assert.ok(new URL(page.url()).searchParams.get('rules')?.includes('3rr'),'Draft rule changes are deep-linkable');
+      if(width<640){
+        await page.locator('#draftPhoneFocusHead [data-draft-back]').click();
+        await page.waitForFunction(()=>document.getElementById('draftContent')?.dataset.draftView==='overview');
+      }
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Draft overflow '+width);
       await runAxe(page,'Draft '+width);
       await page.screenshot({path:path.join(OUT,'draft-'+width+'.png'),fullPage:true});
@@ -428,7 +458,21 @@ async function main(){
       // Managers must show raw and priced trades distinctly, with keyboard
       // expand/collapse and no invented zero for unpriced manager performance.
       await page.goto(origin+'/managers.html?league_id=123',{waitUntil:'domcontentloaded'});
-      await page.locator('#tradeEvidence:not(.hidden)').waitFor();
+      if(width<768){
+        await page.locator('.manager-brief').waitFor({timeout:30000});
+        await page.locator('#tradeEvidence:not(.hidden)').waitFor({state:'attached'});
+        assert.equal(await page.locator('#tradeEvidence').isVisible(),false,'full manager evidence is not on the phone landing');
+        const mgrLanding=await page.evaluate(()=>({height:document.documentElement.scrollHeight,brief:!!document.querySelector('.manager-brief')?.offsetParent,dests:[...document.querySelectorAll('#yourRecord [data-mp-dest]')].map(b=>b.dataset.mpDest),summaryVisible:!!document.getElementById('summary')?.offsetParent}));
+        assert.deepEqual(mgrLanding.dests,['trades','results','roster','evidence'],'manager phone destinations');
+        assert.equal(mgrLanding.brief,true);
+        assert.equal(mgrLanding.summaryVisible,false,'manager report table stays out of the phone landing');
+        await page.locator('#yourRecord [data-mp-dest="evidence"]').click();
+        await page.locator('#tradeEvidence').waitFor({state:'visible',timeout:15000});
+        await page.locator('#summary:not(.hidden)').waitFor({timeout:15000});
+        await page.waitForTimeout(400);
+      }else{
+        await page.locator('#tradeEvidence:not(.hidden)').waitFor();
+      }
       assert.ok((await page.locator('#tradeEvidence').innerText()).includes('31'),'Evidence strip hides priced trades '+width);
       assert.equal(await page.locator('#manager-toggle-4').count(),1);
       await page.locator('#managerSearch').fill('Team 4');
@@ -452,11 +496,6 @@ async function main(){
       const fourth=page.locator('#manager-toggle-4');
       const tableRow=await fourth.evaluate(el=>el.closest('tr').innerText);
       assert.ok(tableRow.includes('—'),'Unpriced manager incorrectly receives a zero net '+width+': '+tableRow);
-      await fourth.focus();await fourth.press('Enter');
-      assert.equal(await page.locator('#manager-toggle-4').getAttribute('aria-expanded'),'true');
-      const detail=await page.locator(width>=1280?'#manager-detail-4':'#manager-detail-4 > td > div').boundingBox();
-      assert.ok(detail&&detail.x+detail.width<=width+2,'Manager detail panel clipped '+width);
-      assert.equal(await page.locator('#manager-toggle-4').evaluate(el=>document.activeElement===el),true,'Manager focus not restored '+width);
       if(width<640){
         assert.equal(await page.locator('#managerColumnsToggle').isVisible(),false);
         const value=page.locator('#manager-mobile-netValue');
@@ -477,21 +516,52 @@ async function main(){
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Managers overflow '+width);
       await runAxe(page,'Managers '+width);
       await page.screenshot({path:path.join(OUT,'managers-'+width+'.png'),fullPage:true});
-      await page.locator('#managerView-outcomes').click();
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Manager outcomes overflow '+width);
-      await page.screenshot({path:path.join(OUT,'manager-outcomes-'+width+'.png'),fullPage:true});
-      const firstManager=page.locator('#manager-toggle-1');
-      if(await firstManager.getAttribute('aria-expanded')!=='true')await firstManager.click();
-      const strategy=page.locator('#manager-detail-1').getByText('2025 · 31 trades',{exact:true});
-      await strategy.focus();
-      await strategy.press('Enter');
-      assert.match(await strategy.locator('..').innerText(),/31 unknown/);
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Season strategy overflow '+width);
+      if(width<768){
+        // Picking a manager from the Evidence comparison selects the compact manager summary on phones;
+        // it never reveals an inline full report row.
+        await fourth.focus(); await fourth.press('Enter');
+        await page.waitForTimeout(450);
+        assert.ok(await page.locator('.manager-brief').isVisible(),'manager row returns to the compact summary on phones');
+        assert.equal(await page.locator('#managerPhoneTeam').inputValue(),'4','selected manager follows the tapped row');
+        assert.equal(await page.locator('#manager-detail-4').count(),0,'no inline full report is revealed on phones');
+        await page.locator('#yourRecord [data-mp-dest="results"]').click();
+        const resultsPanel=page.locator('#yourRecord .mp-panel[data-mp-panel="results"]');
+        await resultsPanel.waitFor({state:'visible'});
+        assert.ok((await resultsPanel.innerText()).length>80,'Results destination shows the selected manager report');
+        await resultsPanel.locator('.m-back').click();
+        await page.waitForTimeout(350);
+        await page.locator('#yourRecord [data-mp-dest="evidence"]').click();
+        await page.locator('#summary:not(.hidden)').waitFor({state:'visible'});
+        await page.locator('#managerView-outcomes').click();
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Manager outcomes overflow '+width);
+        await page.screenshot({path:path.join(OUT,'manager-outcomes-'+width+'.png'),fullPage:true});
+      }else{
+        await fourth.focus();await fourth.press('Enter');
+        assert.equal(await page.locator('#manager-toggle-4').getAttribute('aria-expanded'),'true');
+        const detail=await page.locator(width>=1280?'#manager-detail-4':'#manager-detail-4 > td > div').boundingBox();
+        assert.ok(detail&&detail.x+detail.width<=width+2,'Manager detail panel clipped '+width);
+        assert.equal(await page.locator('#manager-toggle-4').evaluate(el=>document.activeElement===el),true,'Manager focus not restored '+width);
+        await page.locator('#managerView-outcomes').click();
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Manager outcomes overflow '+width);
+        await page.screenshot({path:path.join(OUT,'manager-outcomes-'+width+'.png'),fullPage:true});
+        const firstManager=page.locator('#manager-toggle-1');
+        if(await firstManager.getAttribute('aria-expanded')!=='true')await firstManager.click();
+        const strategy=page.locator('#manager-detail-1').getByText('2025 · 31 trades',{exact:true});
+        await strategy.focus();
+        await strategy.press('Enter');
+        assert.match(await strategy.locator('..').innerText(),/31 unknown/);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Season strategy overflow '+width);
+      }
 
       // Grades list only priceable deals, progressively revealing old trades;
       // each manager filter receives the same complete-price rule.
       await page.goto(origin+'/trade_grades.html?league_id=123',{waitUntil:'domcontentloaded'});
-      await page.locator('#tradeEvidence:not(.hidden)').waitFor();
+      if(width<768){
+        await page.locator('#tradeEvidence:not(.hidden)').waitFor({state:'attached'});
+        assert.equal(await page.locator('#tradeEvidence').isVisible(),false,'league evidence is not appended to the phone Trade Grades landing');
+      }else{
+        await page.locator('#tradeEvidence:not(.hidden)').waitFor();
+      }
       assert.ok((await page.locator('#status').innerText()).includes('31 reliably graded of 32'));
       const gradeSize=width<640?12:30;
       assert.equal(await page.locator('#list > button').count(),gradeSize,'Trade Grades first page count '+width);

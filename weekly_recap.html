@@ -26,6 +26,40 @@
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<style>
+/* Phone one-task-per-screen: week summary + results first; secondary sections open focused with Back. Desktop unchanged. */
+@media(max-width:767px){
+  main[data-league-required]{padding-top:12px;padding-bottom:24px}
+  main[data-league-required]>div.mb-3:first-child{font-size:11.5px;line-height:1.4;margin-bottom:6px}
+  main[data-league-required] h1.display{font-size:26px;line-height:1.1}
+  #recapPhoneNav{margin:10px 0 2px}
+  #recapPhoneFocusHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+  #recapPhoneFocusHead[hidden]{display:none!important}
+  main[data-recap-view="overview"] [data-recap-section="swings"],
+  main[data-recap-view="overview"] [data-recap-section="calls"],
+  main[data-recap-view="overview"] [data-recap-section="trades"],
+  main[data-recap-view="swings"] #lead,
+  main[data-recap-view="swings"] [data-recap-section="games"],
+  main[data-recap-view="swings"] [data-recap-section="calls"],
+  main[data-recap-view="swings"] [data-recap-section="trades"],
+  main[data-recap-view="swings"] #recapPhoneNav,
+  main[data-recap-view="calls"] #lead,
+  main[data-recap-view="calls"] [data-recap-section="games"],
+  main[data-recap-view="calls"] [data-recap-section="swings"],
+  main[data-recap-view="calls"] [data-recap-section="trades"],
+  main[data-recap-view="calls"] #recapPhoneNav,
+  main[data-recap-view="trades"] #lead,
+  main[data-recap-view="trades"] [data-recap-section="games"],
+  main[data-recap-view="trades"] [data-recap-section="swings"],
+  main[data-recap-view="trades"] [data-recap-section="calls"],
+  main[data-recap-view="trades"] #recapPhoneNav { display: none !important; }
+  main:not([data-recap-view="overview"]) [data-recap-section] { margin-top: 10px !important; }
+  #recapCallsEmpty { display: none; }
+  main[data-recap-view="calls"] #callsSec[hidden] ~ #recapCallsEmpty,
+  main[data-recap-view="calls"] #callsSec.hidden ~ #recapCallsEmpty { display: block !important; }
+  main[data-recap-view="overview"] #lead { margin-top: 10px !important; }
+}
+</style>
 </head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
@@ -41,10 +75,22 @@
   <p id="status" class="text-[13px] text-zinc-400 mt-1">Reading the season…</p>
   <div id="body" class="hidden">
     <div id="lead" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-5"></div>
-    <section class="mt-6"><div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Results</div><div id="games" class="grid sm:grid-cols-2 gap-2"></div></section>
-    <section class="mt-6"><div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Biggest swings in playoff odds</div><div id="swings" class="card rounded-vault-sm px-4 py-1"></div></section>
-    <section id="callsSec" class="mt-6"><div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Lineup calls</div><div id="calls" class="card rounded-vault-sm px-4 py-1"></div></section>
-    <section class="mt-6"><div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Trades</div><div id="trades" class="card rounded-vault-sm px-4 py-1"></div></section>
+    <div id="recapPhoneNav" class="m-phone-only" aria-label="Weekly recap destinations">
+      <div class="m-dest-grid">
+        <button type="button" class="m-dest" data-recap-open="swings"><strong>Odds swings</strong><small>Biggest playoff-odds moves</small></button>
+        <button type="button" class="m-dest" data-recap-open="calls"><strong>Lineup calls</strong><small>Best and worst lineups</small></button>
+        <button type="button" class="m-dest" data-recap-open="trades"><strong>Trades</strong><small>Deals completed this week</small></button>
+      </div>
+    </div>
+    <div id="recapPhoneFocusHead" class="m-phone-only" hidden>
+      <button type="button" class="m-back" data-recap-back>← Back to Weekly Recap</button>
+      <span id="recapPhoneFocusTitle" class="m-note"></span>
+    </div>
+    <section class="mt-6" data-recap-section="games"><div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Results</div><div id="games" class="grid sm:grid-cols-2 gap-2"></div></section>
+    <section class="mt-6" data-recap-section="swings"><div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Biggest swings in playoff odds</div><div id="swings" class="card rounded-vault-sm px-4 py-1"></div></section>
+    <section id="callsSec" class="mt-6" data-recap-section="calls"><div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Lineup calls</div><div id="calls" class="card rounded-vault-sm px-4 py-1"></div></section>
+    <p id="recapCallsEmpty" class="m-phone-only m-note">No lineup calls available for this week.</p>
+    <section class="mt-6" data-recap-section="trades"><div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Trades</div><div id="trades" class="card rounded-vault-sm px-4 py-1"></div></section>
   </div>
 </main>
 
@@ -157,6 +203,72 @@ async function renderWeek(week) {
     $('body').classList.remove('hidden');
     renderWeek(weeks[0]);
   } catch (e) { console.error(e); $('status').textContent = Vault.loadError(e); }
+})();
+</script>
+<script>
+/* Phone view switcher for Weekly Recap. Desktop keeps all sections stacked. */
+(function(){
+  const main = document.querySelector('main[data-league-required]');
+  if (!main) return;
+  const keys = ['swings', 'calls', 'trades'];
+  const titles = { swings: 'Odds swings', calls: 'Lineup calls', trades: 'Trades' };
+  const isPhone = () => matchMedia('(max-width:767px)').matches;
+  let savedScroll = 0, lastOpener = null;
+  function apply(view){
+    if (!isPhone() || !keys.includes(view)) view = 'overview';
+    main.dataset.recapView = view;
+    const head = document.getElementById('recapPhoneFocusHead');
+    if (head) head.hidden = view === 'overview';
+    const title = document.getElementById('recapPhoneFocusTitle');
+    if (title) title.textContent = view === 'overview' ? '' : titles[view];
+  }
+  function restoreFocus(){
+    if (lastOpener && lastOpener.offsetParent) lastOpener.focus({ preventScroll: true });
+  }
+  function open(key){
+    if (!isPhone() || !keys.includes(key)) return;
+    savedScroll = Math.round(window.scrollY);
+    const hash = '#recap-' + key;
+    if (location.hash !== hash) history.pushState({ vaultRecapView: key }, '', location.pathname + location.search + hash);
+    apply(key);
+    requestAnimationFrame(() => {
+      const head = document.getElementById('recapPhoneFocusHead');
+      if (head) head.scrollIntoView({ block: 'start' });
+      const back = head?.querySelector('[data-recap-back]');
+      if (back) back.focus({ preventScroll: true });
+    });
+  }
+  function close(){
+    apply('overview');
+    if (location.hash.startsWith('#recap-')) history.replaceState(null, '', location.pathname + location.search);
+    requestAnimationFrame(() => {
+      window.scrollTo(0, savedScroll || 0);
+      restoreFocus();
+    });
+  }
+  function syncFromUrl(){
+    const hit = (location.hash.match(/^#recap-(swings|calls|trades)$/) || [])[1];
+    apply(hit || 'overview');
+  }
+  document.addEventListener('click', e => {
+    const opener = e.target.closest('[data-recap-open]');
+    if (opener) { lastOpener = opener; open(opener.dataset.recapOpen); return; }
+    if (e.target.closest('[data-recap-back]')) {
+      if (!isPhone()) return;
+      if (history.state && history.state.vaultRecapView) history.back(); else close();
+    }
+  });
+  window.addEventListener('popstate', () => {
+    syncFromUrl();
+    if (isPhone() && !/^#recap-(swings|calls|trades)$/.test(location.hash)) requestAnimationFrame(() => {
+      window.scrollTo(0, savedScroll || 0);
+      restoreFocus();
+    });
+  });
+  window.addEventListener('hashchange', syncFromUrl);
+  const mq = matchMedia('(max-width:767px)');
+  if (mq.addEventListener) mq.addEventListener('change', syncFromUrl); else mq.addListener(syncFromUrl);
+  syncFromUrl();
 })();
 </script>
 </body>

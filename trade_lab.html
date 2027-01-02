@@ -26,6 +26,25 @@
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<style>
+@media(max-width:767px){
+  #labTabs{display:none!important}
+  #labPhoneNav{margin:0 0 12px}
+  #labPhoneHead{margin:0 0 8px}
+  body:not([data-lab-view="summary"]) #tiles{display:none!important}
+  body:not([data-lab-view="summary"]) #labPhoneDests{display:none!important}
+  body:not([data-lab-view="notes"]) #labNotes{display:none!important}
+  body[data-lab-view="notes"] #labNotes>*{margin-bottom:12px}
+  #labPhoneDests .m-dest{min-height:64px}
+  #labPhoneDests .m-dest[hidden]{display:none!important}
+  #labNotes details summary{min-height:44px}
+  #labNotes #comparableAuditYear,#labNotes #comparableAuditFormat{min-height:44px}
+  body:not(.lab-summary-all) #summaryList li:nth-child(n+4){display:none}
+  #labSummaryMore{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:0 12px;border:1px solid var(--v-border);border-radius:10px;background:var(--v-surface);color:var(--v-text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+  #labSummaryMore:hover,#labSummaryMore:focus-visible{border-color:var(--v-gold-line);color:var(--v-gold-hi)}
+}
+@media(min-width:768px){#labSummaryMore{display:none!important}}
+</style>
 </head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
@@ -37,6 +56,7 @@
     <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Trade Lab<span class="term-i" data-term="page_lab" tabindex="0" role="note">?</span></h1><a href="how_we_grade.html#facts" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">How we use it</a></div>
     <p id="status" class="text-[13px] text-zinc-400 mt-1">Loading archived trade research…</p>
   </div>
+  <div id="labNotes">
   <details class="mb-4">
     <summary class="cursor-pointer text-[13px] font-medium text-zinc-300 min-h-[36px] flex items-center">Archive notes and grading history</summary>
     <p class="mt-1 text-[12px] text-zinc-400 max-w-[850px] leading-relaxed">Historical research note: older completed-trade package-price gaps in this archive were computed with Vault's retired nonlinear consolidation curve. The live Trade Calculator and Trade Grades now use recalibrated Vault VBA instead. Do not compare old chart fairness percentages directly with new grades until the archive is rebuilt.</p>
@@ -55,7 +75,25 @@
     <div id="comparableAuditBody" aria-live="polite" class="mt-3"></div>
   </details>
   <section id="teamOutcomeAudit" class="card rounded-vault-sm p-4 mb-5"></section>
+  </div>
   <div id="tiles" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6"></div>
+
+  <div id="labPhoneNav" class="m-phone-only">
+    <div id="labPhoneHead" hidden>
+      <button type="button" class="m-back" id="labPhoneBack">← Trade Lab overview</button>
+      <h2 id="labPhoneTitle" class="m-section-head"></h2>
+    </div>
+    <div id="labPhoneDests" class="m-dest-grid" aria-label="Trade Lab research views">
+      <button type="button" class="m-dest" data-lab-go="summary"><strong>Summary</strong><small>What the archive adds up to</small></button>
+      <button type="button" class="m-dest" data-lab-go="how"><strong>How managers trade</strong><small>Packages, positions and timing</small></button>
+      <button type="button" class="m-dest" data-lab-go="after"><strong>What happened after</strong><small>Later value and outcomes</small></button>
+      <button type="button" class="m-dest" data-lab-go="picks"><strong>Picks &amp; rookie drafts</strong><small>Pick prices and where rookies went</small></button>
+      <button type="button" class="m-dest" data-lab-go="deep"><strong>Deep dives</strong><small>Accuracy, liquidity and production</small></button>
+      <button type="button" class="m-dest" data-lab-go="league"><strong>Your league</strong><small>Your trades next to the market</small></button>
+      <button type="button" class="m-dest" data-lab-go="explore"><strong>Explore it yourself</strong><small>Filter historical trade shapes</small></button>
+      <button type="button" class="m-dest" data-lab-go="notes"><strong>Research notes &amp; audit</strong><small>Pricing history, archive status and audits</small></button>
+    </div>
+  </div>
 
   <!-- One section at a time, picked here (showTab), instead of one long scroll (user, 2026-11-04). -->
   <div id="labTabs" role="tablist" aria-label="Trade Lab sections" class="flex flex-wrap gap-1.5 mb-4 scroll-mt-4"></div>
@@ -65,6 +103,7 @@
     <div class="card rounded-vault-sm p-4">
       <div class="text-[14px] font-medium text-zinc-100">What it adds up to</div>
       <ul id="summaryList" class="grid lg:grid-cols-2 gap-x-8 gap-y-2.5 mt-3 text-[13px] text-zinc-300 leading-relaxed"><li class="text-zinc-500">Loading…</li></ul>
+      <button type="button" id="labSummaryMore" aria-expanded="false">Show all findings</button>
     </div>
   </section>
 
@@ -601,21 +640,62 @@ let labTabs = LAB_TABS;
 // Your league needs every roster, price sheet and trade graded (about 7MB); the rest of
 // the page needs under 1MB. So it loads when its tab opens.
 let labLeague = null;
-function showTab(key) {
-  const isTab = labTabs.some(([k]) => k === key), chart = key && !isTab ? document.getElementById(key) : null;
-  let tab = isTab ? key : chart?.closest('[data-tab]')?.dataset.tab;
-  if (!labTabs.some(([k]) => k === tab)) tab = 'summary';
-  document.querySelectorAll('[data-tab]').forEach(s => s.classList.toggle('hidden', s.dataset.tab !== tab));
-  document.getElementById('labTabs').innerHTML = Vault.tabButtons(labTabs, tab);
-  if (tab === 'league' && labLeague) { const open = labLeague; labLeague = null; open(); }
-  try { localStorage.setItem('vault_lab_tab', tab); } catch {}
-  const hash = chart ? key : tab === 'summary' ? '' : tab;
-  if (location.hash.slice(1) !== hash) history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));
-  if (chart) chart.scrollIntoView({ block: 'start' });
+const labPhone = matchMedia('(max-width:767px)');
+const LAB_LABELS = Object.fromEntries(LAB_TABS);
+let currentLabTab = 'summary';
+function syncLabPhoneDests() {
+  document.querySelectorAll('#labPhoneDests [data-lab-go]').forEach(b => {
+    const key = b.dataset.labGo;
+    b.hidden = key !== 'notes' && !labTabs.some(([k]) => k === key);
+    b.setAttribute('aria-pressed', String(key === currentLabTab));
+  });
 }
-const labStart = location.hash.slice(1) || (() => { try { return localStorage.getItem('vault_lab_tab'); } catch { return null; } })();
+function showTab(key, opts = {}) {
+  const notes = labPhone.matches && key === 'notes';
+  const isTab = labTabs.some(([k]) => k === key), chart = !notes && key && !isTab ? document.getElementById(key) : null;
+  let tab = notes ? 'notes' : isTab ? key : chart?.closest('[data-tab]')?.dataset.tab;
+  if (tab !== 'notes' && !labTabs.some(([k]) => k === tab)) tab = 'summary';
+  currentLabTab = tab;
+  document.querySelectorAll('[data-tab]').forEach(s => s.classList.toggle('hidden', tab === 'notes' || s.dataset.tab !== tab));
+  document.getElementById('labTabs').innerHTML = Vault.tabButtons(labTabs, tab === 'notes' ? 'summary' : tab);
+  document.body.dataset.labView = labPhone.matches ? tab : 'desktop';
+  const head = document.getElementById('labPhoneHead'), title = document.getElementById('labPhoneTitle');
+  if (head) head.hidden = !(labPhone.matches && tab !== 'summary');
+  if (title) title.textContent = tab === 'notes' ? 'Research notes & audit' : (LAB_LABELS[tab] || '');
+  syncLabPhoneDests();
+  if (tab === 'league' && labLeague) { const open = labLeague; labLeague = null; open(); }
+  try { if (tab !== 'notes') localStorage.setItem('vault_lab_tab', tab); } catch {}
+  const hash = chart ? key : tab === 'summary' ? '' : tab;
+  if (opts.syncUrl !== false && location.hash.slice(1) !== hash) {
+    const u = new URL(location.href); if (hash) u.hash = hash; else u.hash = '';
+    history[opts.push ? 'pushState' : 'replaceState'](opts.push ? { labView: tab } : null, '', u);
+  }
+  if (chart) chart.scrollIntoView({ block: 'start' });
+  if (opts.push && labPhone.matches && tab !== 'summary') window.scrollTo(0, 0);
+}
+function openLabView(key) {
+  if (!labPhone.matches) return;
+  if (key === 'notes' && !labPhone.matches) return;
+  if (key === currentLabTab) { window.scrollTo(0, 0); return; }
+  showTab(key, { push: true });
+}
+function closeLabView() {
+  if (!labPhone.matches || currentLabTab === 'summary') return;
+  if (history.state && history.state.labView) { history.back(); return; }
+  showTab('summary');
+  const opener = document.querySelector('#labPhoneDests [data-lab-go="summary"]'); if (opener) opener.focus({ preventScroll: true });
+}
+const labStart = location.hash.slice(1) || (labPhone.matches ? null : (() => { try { return localStorage.getItem('vault_lab_tab'); } catch { return null; } })());
 showTab(labStart);
-addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+addEventListener('hashchange', () => showTab(location.hash.slice(1) || 'summary', { syncUrl: false }));
+addEventListener('popstate', () => showTab(location.hash.slice(1) || 'summary', { syncUrl: false }));
+document.querySelectorAll('#labPhoneDests [data-lab-go]').forEach(b => b.addEventListener('click', () => openLabView(b.dataset.labGo)));
+document.getElementById('labPhoneBack')?.addEventListener('click', closeLabView);
+document.getElementById('labSummaryMore')?.addEventListener('click', function () {
+  const all = document.body.classList.toggle('lab-summary-all');
+  this.setAttribute('aria-expanded', String(all));
+  this.textContent = all ? 'Show fewer findings' : 'Show all findings';
+});
 
 async function init() {
   const status = document.getElementById('status');
