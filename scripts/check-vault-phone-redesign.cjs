@@ -378,15 +378,18 @@ async function dockSafety(page) {
       await page.locator('#rosterSearchA').scrollIntoViewIfNeeded();
       await page.locator('#rosterSearchA').fill('2027'); await page.waitForTimeout(500);
       const firstPick = page.locator('#playersA > [data-asset-row]').filter({ hasText: '2027' }).first();
+      const firstKey = await firstPick.getAttribute('data-asset-row');
       const firstName = norm(await firstPick.locator('.ds-asset-name').innerText());
       await firstPick.locator('.trade-asset-row').click(); await page.waitForTimeout(800);
       assert.match(norm(await page.locator('#tradePackage').innerText()), new RegExp(firstName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
       const secondPick = page.locator('#playersA > [data-asset-row]').filter({ hasText: '2027' }).first();
       assert.ok(await secondPick.count(), 'another matching asset remains under the filter');
       const secondName = norm(await secondPick.locator('.ds-asset-name').innerText());
-      assert.notEqual(secondName, firstName);
+      const secondKey = await secondPick.getAttribute('data-asset-row');
+      assert.ok(firstKey && secondKey, 'each pick exposes its canonical asset key');
+      assert.notEqual(secondKey, firstKey, 'replace a distinct pick even when display labels match');
       await secondPick.locator('.trade-asset-row').click(); await page.waitForTimeout(800);
-      await page.locator('#playersA .trade-pinned-group [data-asset-row]').filter({ hasText: firstName }).first().locator('.trade-asset-row').click();
+      await page.locator('#playersA .trade-pinned-group [data-asset-row]') .and(page.locator('[data-asset-row=' + JSON.stringify(firstKey) + ']')).locator('.trade-asset-row').click();
       await page.waitForTimeout(900);
       assert.equal(await page.locator('#rosterSearchA').inputValue(), '2027', 'search stays active after replacement');
       const pinnedCount = await page.locator('#playersA .trade-pinned-group [data-asset-row]').count();
@@ -396,7 +399,7 @@ async function dockSafety(page) {
       assert.match(pinnedText, /In this trade/i);
       const pkgText = norm(await page.locator('#tradePackage').innerText());
       assert.match(pkgText, new RegExp(secondName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-      assert.ok(!pkgText.includes(firstName) || pkgText.indexOf(firstName) < 0, 'replaced asset left the package');
+      assert.equal(await page.locator('#playersA .trade-pinned-group [data-asset-row]').getAttribute('data-asset-row'), secondKey, 'only the replacement key remains selected');
       assert.ok(await page.locator('#playersA .trade-pinned-group').isVisible());
       // Live result stays in reach in flow and never collides with controls/nav/focus.
       const inline = await page.evaluate(() => {
@@ -436,7 +439,7 @@ async function dockSafety(page) {
       await page.waitForFunction(() => /Cam Skattebo/.test(document.getElementById('tradePackage')?.innerText || ''), null, { timeout: 15000 });
       const offerAfter = norm(await page.locator('#tradePackage').innerText());
       run.checks.B.backRestoresOffer = { before: offerBefore.slice(0, 160), after: offerAfter.slice(0, 160) };
-      assert.ok(offerAfter.includes('Cam Skattebo') && offerAfter.includes(secondName), 'Back from Players restores the trade draft');
+      assert.ok(offerAfter === offerBefore && offerAfter.includes('Cam Skattebo') && offerAfter.includes(secondName), 'Back from Players restores the trade draft');
       await goTab(page, 'Trade', width);
       await page.waitForURL('**/trade_home.html?**'); await page.waitForTimeout(600);
       assert.ok(await page.locator('#resumeOffer').isVisible(), 'saved offer is easy to resume from Trade menu');
