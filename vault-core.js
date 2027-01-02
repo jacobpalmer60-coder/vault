@@ -6353,6 +6353,9 @@ const Vault = {
     const context={start,end,exit:Number.isFinite(exit)?exit:null,includesPicks:!!tx.draft_picks?.length};
     if(!Number.isInteger(end)||start>end)return unavailable('no-complete-ownership-weeks',context);
     const allowed=new Set(slots.flatMap(s=>Vault.slotAllows(s)));
+    const pname=id=>{const p=playersDb?.[id]||{};return [p.first_name,p.last_name].filter(Boolean).join(' ')||p.name||('Player '+id);};
+    const canReplace=(inPos,outPos)=>!!inPos&&!!outPos&&(inPos===outPos||slots.some(s=>{const a=Vault.slotAllows(s);return a.includes(inPos)&&a.includes(outPos);}));
+    const rosterLineup=list=>list.filter(s=>s.id!=null).map(s=>({id:String(s.id),name:s.name||pname(s.id),pos:s.pos,slot:s.slot,points:Number(s.ppg)}));
     const sums=[{with:0,without:0},{with:0,without:0}],weekly=[];
     const transfers=incoming.flatMap((pids,i)=>pids.map(id=>({id,recipient:i}))),assetTotals=transfers.map(t=>({...t,A:{head:0,median:0,points:0},B:{head:0,median:0,points:0}}));
     let assetWeeks=0,assetSkipped=0;
@@ -6364,6 +6367,9 @@ const Vault = {
       if(!Array.isArray(rows)){missing++;continue;}
       const pair=ids.map(id=>rows.find(r=>String(r.roster_id)===String(evidence.rosterByOwner.get(id))));
       if(pair.some(r=>!Array.isArray(r?.players)||!Array.isArray(r?.starters))){missing++;continue;}
+      // A playoff bye (or other schedule gap) has no game to replay. Do not count
+      // its lineup as a covered week or let it add points to a win estimate.
+      if(evidence.playoffs&&pair.some(r=>r.matchup_id==null))continue;
       const pools=pair.map(r=>new Set([...r.players,...r.starters].filter(id=>id!=null&&String(id)!=='0').map(String)));
       if(pools.some((p,i)=>incoming[i].some(id=>!p.has(id))||incoming[1-i].some(id=>p.has(id)))){endedOnMismatch=true;break;}
       const points=new Map(),conflicts=new Set();
@@ -6381,20 +6387,46 @@ const Vault = {
           if(!pos)return null;
           if(!allowed.has(pos))continue;
           if(!points.has(id)||conflicts.has(id))return null;
-          list.push({id,pos,ppg:points.get(id)});
+          list.push({id,pos,ppg:points.get(id),name:pname(id)});
         }
-        const value=Vault.bestSlotAssignment(list,slots,p=>p.ppg).total;lineupCache.set(key,value);return value;
+        const result=Vault.bestSlotAssignment(list,slots,p=>p.ppg);
+        const value={total:result.total,starters:rosterLineup(result.starters)};lineupCache.set(key,value);return value;
       };
       const sides=pools.map((pool,i)=>{
         const alternative=new Set(pool);
         for(const id of incoming[i])alternative.delete(id);
         for(const id of incoming[1-i])alternative.add(id);
         const withTrade=lineup(pool),without=lineup(alternative);
-        if(!Number.isFinite(withTrade)||!Number.isFinite(without))return null;
-        return {with:withTrade,without,delta:withTrade-without};
+        if(!withTrade||!without)return null;
+        return {with:withTrade.total,without:without.total,delta:withTrade.total-without.total,withLineup:withTrade,withoutLineup:without};
       });
       if(sides.some(s=>!s)){missing++;continue;}
-      const week={week:w,A:sides[0].delta,B:sides[1].delta};
+      const weekDetail=s=>{
+        const i=s==='A'?0:1,r=pair[i];
+        const actualStarters=(r.starters||[]).map((id,k)=>{
+          const sid=String(id);if(sid==='0'||!playersDb[sid])return null;
+          const v=Number.isFinite(r.players_points?.[id])?r.players_points[id]:Number.isFinite(points.get(sid))?points.get(sid):null;
+          return {id:sid,name:pname(sid),pos:playersDb[sid]?.position||null,slot:slots[k]||null,points:v};
+        }).filter(Boolean);
+        const withDesc=sides[i].withLineup.starters,withoutDesc=sides[i].withoutLineup.starters;
+        const withIds=new Set(withDesc.map(x=>x.id)),withoutIds=new Set(withoutDesc.map(x=>x.id)),actualIds=new Set(actualStarters.map(x=>x.id));
+        const addedInWith=withDesc.filter(x=>!withoutIds.has(x.id));
+        const addedInWithout=withoutDesc.filter(x=>!withIds.has(x.id));
+        const playerFact=id=>{
+          const pos=playersDb[id]?.position||null,pts=Number.isFinite(points.get(id))?points.get(id):null;
+          const withStarter=withDesc.find(x=>x.id===id)||null;
+          const outStarter=withoutDesc.find(x=>x.id===id)||null;
+          const eligibleActual=actualStarters.filter(x=>x.id!==id&&canReplace(pos,x.pos)).sort((a,b)=>Number(a.points)-Number(b.points)||String(a.id).localeCompare(String(b.id)));
+          const displaced=withStarter?addedInWithout:[];
+          return {id,name:pname(id),pos,points:pts,actualStarter:actualIds.has(id),withStarter:!!withStarter,withoutStarter:!!outStarter,
+            slot:withStarter?.slot||outStarter?.slot||null,displaced,replacement:addedInWith[0]||null,
+            marginalActualStarter:actualIds.has(id)?null:(eligibleActual[0]||null)};
+        };
+        return {side:s,week:w,actualStarters,withStarters:withDesc,withoutStarters:withoutDesc,
+          addedInWith,addedInWithout,
+          incoming:incoming[i].map(playerFact),outgoing:incoming[1-i].map(playerFact)};
+      };
+      const week={week:w,A:sides[0].delta,B:sides[1].delta,details:{A:weekDetail('A'),B:weekDetail('B')}};
       weekly.push(week);
       for(let i=0;i<2;i++){sums[i].with+=sides[i].with;sums[i].without+=sides[i].without;}
       // Preserve observed lineup inefficiency as a scenario assumption.
@@ -6440,7 +6472,7 @@ const Vault = {
           const alternatePools=pools.map(p=>new Set(p));
           transfers.forEach((t,k)=>{if(mask&(1<<k)){alternatePools[t.recipient].delete(t.id);alternatePools[1-t.recipient].add(t.id);}});
           const scores=new Map(actual);
-          for(let i=0;i<2;i++){const value=lineup(alternatePools[i]);if(!Number.isFinite(value)){cache.set(mask,null);return null;}const rid=String(pair[i].roster_id);scores.set(rid,Vault.scenarioScore(actual.get(rid)+value-sides[i].with));}
+          for(let i=0;i<2;i++){const l=lineup(alternatePools[i]);if(!l){cache.set(mask,null);return null;}const value=l.total;const rid=String(pair[i].roster_id);scores.set(rid,Vault.scenarioScore(actual.get(rid)+value-sides[i].with));}
           const med=median(scores),values=pair.map(r=>{const rid=String(r.roster_id),opp=matchups.get(r.matchup_id).find(id=>id!==rid);return {head:win(scores.get(rid),scores.get(opp)),median:hasMedian?win(scores.get(rid),med):0,points:scores.get(rid)};});
           cache.set(mask,values);return values;
         };

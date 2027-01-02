@@ -241,3 +241,33 @@ assert.equal(sideWithWeekly.allocatedWeekly[2].phase, 'playoff');
 assert.equal(sideWithWeekly.allocatedWeekly[2].championship, true);
 assert.ok(api.sideResult({ tx: { _ownerAttributionUncertain: true }, allocatedOutcome: { A: { regular: { weeks: 2, head: 1, median: 0, weekly: weeklyRows } } } }, 'A').allocatedWeekly.length === 0, 'uncertain attribution hides joint allocations');
 console.log('PASS weekly joint-allocation rows separate actual lineup, without-covered-trades and marginal trade share');
+
+// Playoff-bye coverage regression (independent worked example): a first-round
+// playoff bye has no game, so its lineup must not be counted as a covered week.
+// Team A acquired New Back (RB) before Week 15. In the bye week New Back would
+// have started for 20 instead of Old Back's 5 (+15 lineup points), but no game
+// was played. Week 16 is a real 50–80 loss either way (+5 lineup points, 0 wins).
+const byeDb={
+  qb1:{position:'QB',first_name:'Q',last_name:'One'},rbOld:{position:'RB',first_name:'Old',last_name:'Back'},wr1:{position:'WR',first_name:'W',last_name:'One'},te1:{position:'TE',first_name:'T',last_name:'One'},
+  qb2:{position:'QB',first_name:'Q',last_name:'Two'},rb2:{position:'RB',first_name:'R',last_name:'Two'},wr2:{position:'WR',first_name:'W',last_name:'Two'},te2:{position:'TE',first_name:'T',last_name:'Two'},
+  rbNew:{position:'RB',first_name:'New',last_name:'Back'}
+};
+const byeRow=(rid,starters,pts,mid)=>({roster_id:rid,matchup_id:mid,starters,players:Object.keys(pts),players_points:pts,points:Object.values(pts).reduce((a,b)=>a+b,0)});
+const byePtsA15={qb1:20,rbOld:5,wr1:10,te1:10,rbNew:20},byePtsB15={qb2:20,rb2:20,wr2:20,te2:20};
+const byePtsA16={qb1:20,rbNew:10,wr1:10,te1:10,rbOld:5},byePtsB16={qb2:20,rb2:20,wr2:20,te2:20};
+const byeEvidence={season:2026,playoffs:true,fromWeek:15,through:16,expectedRosters:2,
+  rosterByOwner:new Map([['1',1],['2',2]]),settings:{start_week:1,league_average_match:0,playoff_week_start:15,playoff_teams:2},bracket:[],
+  matchups:new Map([
+    [15,[byeRow(1,['qb1','rbOld','wr1','te1'],byePtsA15,null),byeRow(2,['qb2','rb2','wr2','te2'],byePtsB15,null)]],
+    [16,[byeRow(1,['qb1','rbNew','wr1','te1'],byePtsA16,1),byeRow(2,['qb2','rb2','wr2','te2'],byePtsB16,1)]]
+  ])};
+const byeTrade={teamA:{rosterId:'1'},teamB:{rosterId:'2'},created:Date.UTC(2026,11,10),tx:{season:'2026',adds:{rbNew:'1'},drops:{rbNew:'2'},draft_picks:[]}};
+const byeReplay=V.realizedTradeImprovement(byeTrade,byeEvidence,[],byeDb,['QB','RB','WR','TE']);
+assert.equal(byeReplay.weeks,1,'playoff bye week is not counted as a covered lineup week');
+assert.equal(byeReplay.weekly.length,1);assert.equal(byeReplay.weekly[0].week,16,'only the played playoff week is in the replay');
+assert.ok(Math.abs(byeReplay.A.totalDelta-5)<1e-9,'bye-week +15 lineup points are excluded');
+assert.equal(byeReplay.A.record.actual.losses,1,'the played Week 16 game is recorded');
+const byeDetail=byeReplay.weekly[0].details.A;
+assert.ok(byeDetail.incoming.some(x=>x.name==='New Back'&&x.actualStarter&&x.withStarter&&x.displaced.some(d=>d.name==='Old Back')),'weekly detail records actual starter and modeled replacement');
+assert.ok(byeDetail.actualStarters.some(x=>x.name==='New Back'&&x.points===10),'weekly detail records actual starter points');
+console.log('PASS replay playoff bye coverage and weekly starter/replacement detail');
