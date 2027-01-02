@@ -214,8 +214,11 @@ async function dockSafety(page) {
     await new Promise(r => server.listen(0, '127.0.0.1', r));
     const origin = 'http://127.0.0.1:' + server.address().port;
     const fixture = buildFixture();
-    const { wins, losses, ties } = fixture.rosters.find(r => r.roster_id === 1).settings;
+    const { wins, losses, ties, fpts, fpts_decimal } = fixture.rosters.find(r => r.roster_id === 1).settings;
     const expectedRecord = [wins, losses, ...(ties ? [ties] : [])].join('-');
+    const fixturePts = fpts + (fpts_decimal || 0) / 100;
+    const expectedPpg = (fixturePts / 14).toFixed(1);
+    const fixturePtsText = Math.round(fixturePts).toLocaleString('en-US');
     const scores = Object.values(fixture.matchups).map(rows => rows.find(r => r.roster_id === 1).points);
     const expectedAverage = (scores.reduce((sum, points) => sum + points, 0) / scores.length).toFixed(1);
     fixture.league.league_id = LID;
@@ -277,9 +280,10 @@ async function dockSafety(page) {
       assert.match(league.tiles, /Roster value [1-9][\d,]*/i);
       assert.match(league.tiles, /1st of 10\b/i);
       // Scoring labels use the correct source: season points / regular weeks with scores, not decisions.
-      assert.match(league.tiles, /489\.1 PPG/);
+      assert.match(league.tiles, new RegExp(expectedPpg.replace('.', '\\.') + ' PPG'));
       assert.match(league.tiles, /14 regular weeks \(W1–W14\)/);
-      assert.match(league.note, /PPG: 6,847 pts ÷ 14 regular weeks \(W1–W14\), not 14 H2H \+ median decisions/);
+      const noteRe = new RegExp('PPG: ' + fixturePtsText.replace(',', ',') + ' pts ÷ 14 regular weeks \\(W1–W14\\), not 14 H2H \\+ median decisions');
+      assert.match(league.note, noteRe);
       assert.match(league.note, /Chart avg: 18 scored weeks \(W1–W18\)/);
       assert.ok(league.bars >= 2, 'inline weekly production chart bars');
       assert.match(league.chartText, /Weekly production/i);

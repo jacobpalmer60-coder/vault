@@ -6,7 +6,7 @@
     430,
     1280
   ],
-  "startedAt": "2027-01-02T07:14:12.859Z",
+  "startedAt": "2027-01-02T07:57:27.688Z",
   "runs": {
     "320": {
       "screenshots": {
@@ -76,7 +76,7 @@
           "upcomingDraft": "Draft Upcoming Rookie draft is open — review picks and order ›"
         },
         "managers": {
-          "text": "MANAGER OVERVIEW SKAT PACK Record 10-4 Skat Pack are 10-4 in the league. Allocated trade win impact is unavailable because no trade has covered weeks yet. RECORD 10-4 Recorded league games ALLOCATED TRADE WINS EST. Unavailable No covered trade weeks yet RECORDED TRADES 2 2 need outcome evidence Trade impact by season Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero.",
+          "text": "MANAGER OVERVIEW SKAT PACK Record 9-4-1 Skat Pack are 9-4-1 in the league. Allocated trade win impact is unavailable because no trade has covered weeks yet. RECORD 9-4-1 Recorded league games ALLOCATED TRADE WINS EST. Unavailable No covered trade weeks yet RECORDED TRADES 2 2 need outcome evidence Trade impact by season Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero.",
           "briefTop": 321,
           "chart": false,
           "evVisible": false,
@@ -111,19 +111,19 @@
           "chooser": [
             {
               "label": "BUILD A TRADE Build a trade Pick both teams, add players or picks, and see the live result while you edit. ›",
-              "href": "http://127.0.0.1:33845/trade.html?league_id=123456789012"
+              "href": "http://127.0.0.1:45983/trade.html?league_id=123456789012"
             },
             {
               "label": "Trade Grades Review how completed trades were graded, with the price and win evidence behind each grade. ›",
-              "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012"
+              "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012"
             },
             {
               "label": "Trade History Find completed transactions by team, player or pick and read a one-line summary of each deal. ›",
-              "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=history"
+              "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=history"
             },
             {
               "label": "Trade Lineage Follow a player or pick backward to how it was acquired and forward to its next recorded move. ›",
-              "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=lineage"
+              "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=lineage"
             }
           ],
           "landing": {
@@ -164,8 +164,8 @@
               "bottom": 239
             },
             "overall": {
-              "top": 713,
-              "bottom": 793
+              "top": 759,
+              "bottom": 839
             },
             "nav": {
               "top": 786,
@@ -179,7 +179,7 @@
           "browserBackFromPicker": {
             "hash": "",
             "view": "offer",
-            "overallTop": 713,
+            "overallTop": 759,
             "navTop": 786
           },
           "evidenceView": {
@@ -192,7 +192,7 @@
             "before": "Skat Pack SENDS 1st ’27 2027 Mid 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕",
             "after": "Skat Pack SENDS 1st ’27 2027 Mid 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕"
           },
-          "resumeHref": "http://127.0.0.1:33845/trade.html?league_id=123456789012&a=1&b=4&give_a=k_2027-1-2&give_b=p_12481&vctx_team=1&vctx_partner=4&vctx_give=pick%3A2027-1-2&vctx_get=player%3A12481"
+          "resumeHref": "http://127.0.0.1:45983/trade.html?league_id=123456789012&a=1&b=4&give_a=k_2027-1-2&give_b=p_12481&vctx_team=1&vctx_partner=4&vctx_give=pick%3A2027-1-2&vctx_get=player%3A12481"
         },
         "C": {
           "takeaway": "Skat Pack acquired Jacory Croskey-Merritt and a 2027 2nd from Salt Factory for Mike Washington Jr..",
@@ -231,7 +231,7 @@
         },
         "lineage": {
           "focus": "Lineage chain for Jacory Croskey-Merritt Show all assets",
-          "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=lineage&asset=player%3A12533&asset_name=Jacory+Croskey-Merritt"
+          "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=lineage&asset=player%3A12533&asset_name=Jacory+Croskey-Merritt"
         },
         "F": {
           "player": {
@@ -241,7 +241,7 @@
           },
           "cardLinks": {
             "market": "market.html?league_id=123456789012&p=chris%20bell",
-            "history": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=lineage&asset_name=chris+bell&asset=player%3A13311"
+            "history": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=lineage&asset_name=chris+bell&asset=player%3A13311"
           },
           "back": {
             "dialogOpen": false,
@@ -266,7 +266,7 @@
             "top": 434
           },
           "lookupTop": 326,
-          "destTop": 989,
+          "destTop": 519,
           "dests": [
             {
               "key": "lookup",
@@ -306,29 +306,29 @@
             "lookupBodyVisible": true,
             "overviewVisible": false,
             "navVisible": true,
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#lookup",
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#lookup",
             "stripVisible": false
           },
           "comps": {
             "view": "comps",
             "lookupBodyVisible": false,
             "compsVisible": true,
-            "compsText": "What it takes to get him? Typically 2 pieces, the best one about 84% of his value; a 1st was in 11% of deals. The packages sent for him in 9 completed trades, most common first (% of his KTC: what was sent, added up plainly). A player plus picks Latest: T.J. H",
+            "compsText": "What it takes to get him? Typically 1 piece, the best one about 84% of his value; a 1st was in 20% of deals. The packages sent for him in 10 completed trades, most common first (% of his KTC: what was sent, added up plainly). A player plus picks Latest: T.J. H",
             "compsHead": "Comparable trades What managers paid for the selected asset and the packages behind its market price.",
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#comps"
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#comps"
           },
           "movers": {
             "view": "movers",
             "stripVisible": true,
             "stripName": "Rashee Rice",
             "moversVisible": true,
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#movers"
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#movers"
           },
           "lookupAgain": {
             "view": "lookup",
             "lookupBodyVisible": true,
-            "lookupText": "WR Rashee Rice KC · 26 3,789 KTC value 3,922 market price, 5% over similar players from 28 trades, leagues like yours (10-team Superflex, 1 PPR, no TE premium) HOW OFTEN Changes hands about as often a",
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#lookup"
+            "lookupText": "WR Rashee Rice KC · 26 3,789 KTC value 3,922 market price, 5% over similar players from 29 trades, leagues like yours (10-team Superflex, 1 PPR, no TE premium) HOW OFTEN Changes hands about as often a",
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#lookup"
           },
           "back": {
             "view": "overview",
@@ -419,7 +419,7 @@
           "upcomingDraft": "Draft Upcoming Rookie draft is open — review picks and order ›"
         },
         "managers": {
-          "text": "MANAGER OVERVIEW SKAT PACK Record 10-4 Skat Pack are 10-4 in the league. Allocated trade win impact is unavailable because no trade has covered weeks yet. RECORD 10-4 Recorded league games ALLOCATED TRADE WINS EST. Unavailable No covered trade weeks yet RECORDED TRADES 2 2 need outcome evidence Trade impact by season Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero.",
+          "text": "MANAGER OVERVIEW SKAT PACK Record 9-4-1 Skat Pack are 9-4-1 in the league. Allocated trade win impact is unavailable because no trade has covered weeks yet. RECORD 9-4-1 Recorded league games ALLOCATED TRADE WINS EST. Unavailable No covered trade weeks yet RECORDED TRADES 2 2 need outcome evidence Trade impact by season Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero.",
           "briefTop": 321,
           "chart": false,
           "evVisible": false,
@@ -454,19 +454,19 @@
           "chooser": [
             {
               "label": "BUILD A TRADE Build a trade Pick both teams, add players or picks, and see the live result while you edit. ›",
-              "href": "http://127.0.0.1:33845/trade.html?league_id=123456789012"
+              "href": "http://127.0.0.1:45983/trade.html?league_id=123456789012"
             },
             {
               "label": "Trade Grades Review how completed trades were graded, with the price and win evidence behind each grade. ›",
-              "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012"
+              "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012"
             },
             {
               "label": "Trade History Find completed transactions by team, player or pick and read a one-line summary of each deal. ›",
-              "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=history"
+              "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=history"
             },
             {
               "label": "Trade Lineage Follow a player or pick backward to how it was acquired and forward to its next recorded move. ›",
-              "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=lineage"
+              "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=lineage"
             }
           ],
           "landing": {
@@ -507,8 +507,8 @@
               "bottom": 239
             },
             "overall": {
-              "top": 677,
-              "bottom": 757
+              "top": 723,
+              "bottom": 803
             },
             "nav": {
               "top": 786,
@@ -522,7 +522,7 @@
           "browserBackFromPicker": {
             "hash": "",
             "view": "offer",
-            "overallTop": 677,
+            "overallTop": 723,
             "navTop": 786
           },
           "evidenceView": {
@@ -535,7 +535,7 @@
             "before": "Skat Pack SENDS 1st ’27 2027 Mid 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕",
             "after": "Skat Pack SENDS 1st ’27 2027 Mid 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕"
           },
-          "resumeHref": "http://127.0.0.1:33845/trade.html?league_id=123456789012&a=1&b=4&give_a=k_2027-1-2&give_b=p_12481&vctx_team=1&vctx_partner=4&vctx_give=pick%3A2027-1-2&vctx_get=player%3A12481"
+          "resumeHref": "http://127.0.0.1:45983/trade.html?league_id=123456789012&a=1&b=4&give_a=k_2027-1-2&give_b=p_12481&vctx_team=1&vctx_partner=4&vctx_give=pick%3A2027-1-2&vctx_get=player%3A12481"
         },
         "C": {
           "takeaway": "Skat Pack acquired Jacory Croskey-Merritt and a 2027 2nd from Salt Factory for Mike Washington Jr..",
@@ -574,7 +574,7 @@
         },
         "lineage": {
           "focus": "Lineage chain for Jacory Croskey-Merritt Show all assets",
-          "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=lineage&asset=player%3A12533&asset_name=Jacory+Croskey-Merritt"
+          "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=lineage&asset=player%3A12533&asset_name=Jacory+Croskey-Merritt"
         },
         "F": {
           "player": {
@@ -584,7 +584,7 @@
           },
           "cardLinks": {
             "market": "market.html?league_id=123456789012&p=chris%20bell",
-            "history": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=lineage&asset_name=chris+bell&asset=player%3A13311"
+            "history": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=lineage&asset_name=chris+bell&asset=player%3A13311"
           },
           "back": {
             "dialogOpen": false,
@@ -609,7 +609,7 @@
             "top": 391
           },
           "lookupTop": 303,
-          "destTop": 911,
+          "destTop": 476,
           "dests": [
             {
               "key": "lookup",
@@ -649,29 +649,29 @@
             "lookupBodyVisible": true,
             "overviewVisible": false,
             "navVisible": true,
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#lookup",
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#lookup",
             "stripVisible": false
           },
           "comps": {
             "view": "comps",
             "lookupBodyVisible": false,
             "compsVisible": true,
-            "compsText": "What it takes to get him? Typically 2 pieces, the best one about 84% of his value; a 1st was in 11% of deals. The packages sent for him in 9 completed trades, most common first (% of his KTC: what was sent, added up plainly). A player plus picks Latest: T.J. H",
+            "compsText": "What it takes to get him? Typically 1 piece, the best one about 84% of his value; a 1st was in 20% of deals. The packages sent for him in 10 completed trades, most common first (% of his KTC: what was sent, added up plainly). A player plus picks Latest: T.J. H",
             "compsHead": "Comparable trades What managers paid for the selected asset and the packages behind its market price.",
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#comps"
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#comps"
           },
           "movers": {
             "view": "movers",
             "stripVisible": true,
             "stripName": "Rashee Rice",
             "moversVisible": true,
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#movers"
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#movers"
           },
           "lookupAgain": {
             "view": "lookup",
             "lookupBodyVisible": true,
-            "lookupText": "WR Rashee Rice KC · 26 3,789 KTC value 3,922 market price, 5% over similar players from 28 trades, leagues like yours (10-team Superflex, 1 PPR, no TE premium) HOW OFTEN Changes hands about as often a",
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#lookup"
+            "lookupText": "WR Rashee Rice KC · 26 3,789 KTC value 3,922 market price, 5% over similar players from 29 trades, leagues like yours (10-team Superflex, 1 PPR, no TE premium) HOW OFTEN Changes hands about as often a",
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#lookup"
           },
           "back": {
             "view": "overview",
@@ -752,7 +752,7 @@
           "upcomingDraft": "Draft Upcoming Rookie draft is open — review picks and order ›"
         },
         "managers": {
-          "text": "MANAGER OVERVIEW SKAT PACK Record 10-4 Skat Pack are 10-4 in the league. Allocated trade win impact is unavailable because no trade has covered weeks yet. RECORD 10-4 Recorded league games ALLOCATED TRADE WINS EST. Unavailable No covered trade weeks yet RECORDED TRADES 2 2 need outcome evidence Trade impact by season Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero.",
+          "text": "MANAGER OVERVIEW SKAT PACK Record 9-4-1 Skat Pack are 9-4-1 in the league. Allocated trade win impact is unavailable because no trade has covered weeks yet. RECORD 9-4-1 Recorded league games ALLOCATED TRADE WINS EST. Unavailable No covered trade weeks yet RECORDED TRADES 2 2 need outcome evidence Trade impact by season Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero.",
           "briefTop": 300,
           "chart": false,
           "evVisible": false,
@@ -787,19 +787,19 @@
           "chooser": [
             {
               "label": "BUILD A TRADE Build a trade Pick both teams, add players or picks, and see the live result while you edit. ›",
-              "href": "http://127.0.0.1:33845/trade.html?league_id=123456789012"
+              "href": "http://127.0.0.1:45983/trade.html?league_id=123456789012"
             },
             {
               "label": "Trade Grades Review how completed trades were graded, with the price and win evidence behind each grade. ›",
-              "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012"
+              "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012"
             },
             {
               "label": "Trade History Find completed transactions by team, player or pick and read a one-line summary of each deal. ›",
-              "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=history"
+              "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=history"
             },
             {
               "label": "Trade Lineage Follow a player or pick backward to how it was acquired and forward to its next recorded move. ›",
-              "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=lineage"
+              "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=lineage"
             }
           ],
           "landing": {
@@ -840,8 +840,8 @@
               "bottom": 245
             },
             "overall": {
-              "top": 664,
-              "bottom": 744
+              "top": 710,
+              "bottom": 790
             },
             "nav": {
               "top": 786,
@@ -855,7 +855,7 @@
           "browserBackFromPicker": {
             "hash": "",
             "view": "offer",
-            "overallTop": 664,
+            "overallTop": 710,
             "navTop": 786
           },
           "evidenceView": {
@@ -868,7 +868,7 @@
             "before": "Skat Pack SENDS 1st ’27 2027 Mid 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕",
             "after": "Skat Pack SENDS 1st ’27 2027 Mid 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕"
           },
-          "resumeHref": "http://127.0.0.1:33845/trade.html?league_id=123456789012&a=1&b=4&give_a=k_2027-1-2&give_b=p_12481&vctx_team=1&vctx_partner=4&vctx_give=pick%3A2027-1-2&vctx_get=player%3A12481"
+          "resumeHref": "http://127.0.0.1:45983/trade.html?league_id=123456789012&a=1&b=4&give_a=k_2027-1-2&give_b=p_12481&vctx_team=1&vctx_partner=4&vctx_give=pick%3A2027-1-2&vctx_get=player%3A12481"
         },
         "C": {
           "takeaway": "Skat Pack acquired Jacory Croskey-Merritt and a 2027 2nd from Salt Factory for Mike Washington Jr..",
@@ -907,7 +907,7 @@
         },
         "lineage": {
           "focus": "Lineage chain for Jacory Croskey-Merritt Show all assets",
-          "href": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=lineage&asset=player%3A12533&asset_name=Jacory+Croskey-Merritt"
+          "href": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=lineage&asset=player%3A12533&asset_name=Jacory+Croskey-Merritt"
         },
         "F": {
           "player": {
@@ -917,7 +917,7 @@
           },
           "cardLinks": {
             "market": "market.html?league_id=123456789012&p=chris%20bell",
-            "history": "http://127.0.0.1:33845/trade_grades.html?league_id=123456789012&section=lineage&asset_name=chris+bell&asset=player%3A13311"
+            "history": "http://127.0.0.1:45983/trade_grades.html?league_id=123456789012&section=lineage&asset_name=chris+bell&asset=player%3A13311"
           },
           "back": {
             "dialogOpen": false,
@@ -942,7 +942,7 @@
             "top": 391
           },
           "lookupTop": 303,
-          "destTop": 859,
+          "destTop": 476,
           "dests": [
             {
               "key": "lookup",
@@ -982,29 +982,29 @@
             "lookupBodyVisible": true,
             "overviewVisible": false,
             "navVisible": true,
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#lookup",
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#lookup",
             "stripVisible": false
           },
           "comps": {
             "view": "comps",
             "lookupBodyVisible": false,
             "compsVisible": true,
-            "compsText": "What it takes to get him? Typically 2 pieces, the best one about 84% of his value; a 1st was in 11% of deals. The packages sent for him in 9 completed trades, most common first (% of his KTC: what was sent, added up plainly). A player plus picks Latest: T.J. H",
+            "compsText": "What it takes to get him? Typically 1 piece, the best one about 84% of his value; a 1st was in 20% of deals. The packages sent for him in 10 completed trades, most common first (% of his KTC: what was sent, added up plainly). A player plus picks Latest: T.J. H",
             "compsHead": "Comparable trades What managers paid for the selected asset and the packages behind its market price.",
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#comps"
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#comps"
           },
           "movers": {
             "view": "movers",
             "stripVisible": true,
             "stripName": "Rashee Rice",
             "moversVisible": true,
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#movers"
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#movers"
           },
           "lookupAgain": {
             "view": "lookup",
             "lookupBodyVisible": true,
-            "lookupText": "WR Rashee Rice KC · 26 3,789 KTC value 3,922 market price, 5% over similar players from 28 trades, leagues like yours (10-team Superflex, 1 PPR, no TE premium) HOW OFTEN Changes hands about as often a",
-            "url": "http://127.0.0.1:33845/market.html?league_id=123456789012&p=rashee+rice#lookup"
+            "lookupText": "WR Rashee Rice KC · 26 3,789 KTC value 3,922 market price, 5% over similar players from 29 trades, leagues like yours (10-team Superflex, 1 PPR, no TE premium) HOW OFTEN Changes hands about as often a",
+            "url": "http://127.0.0.1:45983/market.html?league_id=123456789012&p=rashee+rice#lookup"
           },
           "back": {
             "view": "overview",
@@ -1028,7 +1028,7 @@
         "desktopLeague": {
           "kicker": "FRONT OFFICE / DASHBOARD",
           "status": "Your team today · Vault Audit Fixture Dynasty",
-          "tiles": "RECORD 10-4 PLAYOFF ODDS 76% TITLE ODDS 12% ROSTER VALUE RANK 1st of 10",
+          "tiles": "RECORD 9-4-1 PLAYOFF ODDS 64% TITLE ODDS 11% ROSTER VALUE RANK 1st of 10",
           "chartDisplay": "none",
           "linksDisplay": "none",
           "workspace": [
@@ -1077,8 +1077,8 @@
             "shortcuts": 602,
             "search": 664,
             "summary": 715,
-            "record": 1609,
-            "market": 4390
+            "record": 1627,
+            "market": 4408
           },
           "overflow": 0
         },
@@ -1109,5 +1109,5 @@
       "errors": []
     }
   },
-  "endedAt": "2027-01-02T07:16:12.657Z"
+  "endedAt": "2027-01-02T07:59:35.531Z"
 }

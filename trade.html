@@ -25,7 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
-<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<link rel="stylesheet" href="vault-ds.css?v=6bde3f58">
   <link rel="preconnect" href="https://vault-roster-audit.jacob-palmer60.workers.dev" crossorigin>
   <link rel="preconnect" href="https://rosteraudit.com" crossorigin>
 <style>
@@ -498,7 +498,14 @@
 .trade-deep-report{display:contents}
 .trade-plans-focus{display:none}
 @media(max-width:767px){
-  #tradeContextBar,.trade-intro,#tools>div[aria-label="Trade workspace controls"],#coachLauncher,.trade-section-jumps,#tradePlaceholder,#strategyLab,.trade-provider-links{display:none!important}
+  #tradeContextBar,.trade-intro,#tools>div[aria-label="Trade workspace controls"],#coachLauncher,.trade-section-jumps,#tradePlaceholder,.trade-provider-links{display:none!important}
+  #strategyLab{display:none!important}
+  #strategyLabBack{display:none!important}
+  body[data-trade-phone-view="lab"] #strategyLab{display:block!important;margin-top:0}
+  body[data-trade-phone-view="lab"] #strategyLabBack{display:inline-flex!important;margin:0 0 10px}
+  body[data-trade-phone-view="lab"] #builder,
+  body[data-trade-phone-view="lab"] .trade-picker{display:none!important}
+  .tp-offer-lab{display:inline-flex;align-items:center;min-height:44px;margin:2px 0 0;font-size:12px;font-weight:650;color:var(--v-gold-hi);text-decoration:underline;text-underline-offset:2px}
   .trade-page #verdictDock,.trade-page #verdictDock:not(.hidden){display:none!important}
   .trade-workspace #emptyState{order:1}
   .trade-workspace #tradePackage{order:2}
@@ -623,6 +630,7 @@
     </div>
   </div>
   <div id="tools">
+  <button id="strategyLabBack" type="button" class="m-back m-phone-only" onclick="location.hash=''">← Back to trade</button>
   <div class="trade-intro mb-3 text-[13px] text-zinc-400" aria-label="How to use the calculator">Choose teams in the roster headers, then select players or picks. Grades update automatically.</div>
   <div class="flex flex-wrap items-center gap-2 mb-3 text-[12px]" aria-label="Trade workspace controls">
     <button id="workspaceUndo" type="button" onclick="workspaceStep(-1)" disabled class="rounded border border-white/15 px-3 py-2 disabled:opacity-40" title="Undo (Ctrl+Z)">Undo</button>
@@ -666,6 +674,7 @@
         <button type="button" id="tradeAddB" class="tp-offer-btn" onclick="openTradePicker('B')">Add their assets</button>
       </div>
       <p id="tradePhoneHint" class="tp-offer-hint"></p>
+      <a id="tradePhoneLabLink" class="tp-offer-lab" href="#strategy-lab">Strategy Lab · test packages against your objective →</a>
     </div>
 
   </div>
@@ -1373,6 +1382,7 @@ function otherSide(side) { return side === 'A' ? 'B' : 'A'; }
 /* ---------- Phone calculator: offer + result landing, focused roster picker ---------- */
 function tradePhoneMode() {
   if (innerWidth >= 768) return 'desktop';
+  if (location.hash === '#strategy-lab') return 'lab';
   return location.hash === '#add-a' ? 'add-a' : location.hash === '#add-b' ? 'add-b' : 'offer';
 }
 function renderPhoneTradeActions() {
@@ -1394,7 +1404,7 @@ function applyTradePhoneView(mode) {
   const phone = innerWidth < 768;
   if (!phone) { document.body.dataset.tradePhoneView = 'desktop'; return; }
   let m = mode || tradePhoneMode();
-  if (!['offer', 'add-a', 'add-b'].includes(m)) m = 'offer';
+  if (!['offer', 'add-a', 'add-b', 'lab'].includes(m)) m = 'offer';
   document.body.dataset.tradePhoneView = m;
   document.querySelectorAll('#tradePickerPhoneBar [data-pick-side]').forEach(b => b.setAttribute('aria-pressed', String(m === 'add-' + b.dataset.pickSide.toLowerCase())));
   const title = document.getElementById('tradePickerTitle');
@@ -4347,7 +4357,7 @@ addEventListener('DOMContentLoaded', init, {once:true});
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="pricing-provenance.js?v=9461f5d5"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=e11bb1f5"></script>
+<script src="player-card.js?v=dda90215"></script>
 <script src="market.js?v=2c84b709"></script>
 <script src="dynasty-intelligence.js?v=ea2735e6"></script>
 <script src="coach.js?v=7a54ac43"></script>

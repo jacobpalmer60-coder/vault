@@ -25,7 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
-<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<link rel="stylesheet" href="vault-ds.css?v=6bde3f58">
 <style>
 @media(max-width:639px){
   .market-all-table{table-layout:fixed;width:100%}
@@ -99,9 +99,6 @@
     </div>
   </section>
 
-  <!-- Your market: your pieces selling above and below KTC in completed trades (shown once your team is set). -->
-  <div id="marketNudge" class="hidden mb-6"></div>
-
   <!-- Phone: selected asset stays with you when moving between views. -->
   <div id="marketSelectedStrip" class="card rounded-vault-sm" aria-live="polite" hidden>
     <span class="text-[12px] text-zinc-400 min-w-0">Selected: <strong id="marketSelectedName" class="text-zinc-100"></strong></span>
@@ -147,6 +144,9 @@
     </div>
     <div class="m-actions"><a class="ds-btn ds-btn-secondary" data-vault-page="trade_database.html">Completed trade search ↗</a></div>
   </section>
+
+  <!-- Your market: short team overview after the primary lookup and next tasks (shown once your team is set). -->
+  <div id="marketNudge" class="hidden mb-6"></div>
 
   <!-- Look up a player: his KTC line with what managers paid for him, day by day. -->
   <section id="lookupPanel" data-tab="lookup" role="tabpanel" class="card rounded-vault-sm mb-6 p-5">
@@ -223,7 +223,7 @@
 <script src="vault-public-data.js?v=270df456"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=e11bb1f5"></script>
+<script src="player-card.js?v=dda90215"></script>
 <script>
 /* ============================================================
    PLAYER MARKET

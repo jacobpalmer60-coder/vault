@@ -346,9 +346,9 @@
   "playoffs.html": {
     "title": "Playoff Race — The Vault",
     "url": "/playoffs.html?league_id=123456789012&team=1",
-    "height": 2162,
+    "height": 2145,
     "viewport": 844,
-    "screens": 2.6,
+    "screens": 2.5,
     "h1": "Playoff race",
     "status": "Vault Audit Fixture Dynasty · Pick another league",
     "visibleH2": [
@@ -394,7 +394,7 @@
     "viewport": 844,
     "screens": 2.4,
     "h1": "Vault Control Center ?",
-    "status": "Counts checked 1/2/2027, 5:11:17 AM. Open a section for details.",
+    "status": "Counts checked 1/2/2027, 7:49:28 AM. Open a section for details.",
     "visibleH2": [
       "Published data",
       "Continuous cloud audit",

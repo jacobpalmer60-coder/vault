@@ -1,6 +1,6 @@
 {
   "schema": "vault451-browser-acceptance-v1",
-  "generated": "2027-01-01T23:15:37.181Z",
+  "generated": "2027-01-02T08:05:44.643Z",
   "engine": "chromium",
   "browserVersion": "161.0.8219.4",
   "league": "The League of Gold",
@@ -20,28 +20,28 @@
     },
     "team-analyzer-390": {
       "newSectionFound": true,
-      "excerpt": "Strategy assessment · relative to this leagueChampionship contention · lineup strength #2 of 10current lineup strength is top-of-league and the projection windo",
+      "excerpt": "Strategy assessment · relative to this leagueChampionship contention · lineup strength #3 of 10current lineup strength is top-of-league and the projection windo",
       "scrollWidth": 390,
       "innerWidth": 390,
       "errors": []
     },
     "today-390": {
       "newSectionFound": true,
-      "excerpt": "Strategy assessment Championship contention · lineup #2 of 10 (178.2 PPG) · reserve 13.0 · future 158.2 · picks 31,397current lineup strength is top-of-league a",
+      "excerpt": "Strategy assessment Championship contention · lineup #3 of 10 (177.1 PPG) · reserve 13.3 · future 158.4 · picks 32,094current lineup strength is top-of-league a",
       "scrollWidth": 390,
       "innerWidth": 390,
       "errors": []
     },
     "compare-390": {
       "newSectionFound": true,
-      "excerpt": "Shared evidence: value 8,673 · 2025 actual 19.6 PPG · VORP 10.0 · median 22.3 · 2.37 pts/$1k · -2.3% 90d · median 22.3 (floor 12.5–32.8) · 16 gp · SD 12.8 · sta",
+      "excerpt": "Shared evidence: value 8,673 · 2025 actual 19.6 PPG · VORP 9.9 · median 22.3 · 2.37 pts/$1k · -2.3% 90d · median 22.3 (floor 12.5–32.8) · 16 gp · SD 12.8 · star",
       "scrollWidth": 390,
       "innerWidth": 390,
       "errors": []
     },
     "player_rankings-390": {
       "newSectionFound": true,
-      "excerpt": "Shared player evidencevalue 9,621 · 2025 actual 21.6 PPG · VORP 13.5 · median 26.3 · 2.51 pts/$1kMarket: 9,621 · 30/90d 30d +0.0% · 90d -0.3% · total +83.9% · v",
+      "excerpt": "Shared player evidencevalue 9,621 · 2025 actual 21.6 PPG · VORP 13.5 · median 26.3 · 2.52 pts/$1kMarket: 9,621 · 30/90d 30d +0.0% · 90d -0.3% · total +83.9% · v",
       "scrollWidth": 390,
       "innerWidth": 390,
       "errors": []
@@ -71,10 +71,10 @@
         "protectBoxes": 35,
         "targetBoxes": 37
       },
-      "optWallMs": 627,
-      "rafFramesDuringSearch": 36,
+      "optWallMs": 615,
+      "rafFramesDuringSearch": 37,
       "opt": {
-        "text": "Trade optimizer · Championship contention Balanced opportunities mode · policy vault50-bounded-v161 evaluated · 254.2 ms · Fast bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 61 legal packagesNo suitable recommendation: No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 8 measured non-dominated packages failed the balanced recommendation policy: partner-evidence-incomplete (8), market-price-outside-validate",
+        "text": "Trade optimizer · Retooling Balanced opportunities mode · policy vault50-bounded-v178 evaluated · 252.4 ms · Fast bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 78 legal packagesNo suitable recommendation: No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 6 measured non-dominated packages failed the balanced recommendation policy: partner-evidence-incomplete (6), market-price-outside-validated-fair-band (6",
         "buttons": [],
         "status": "",
         "scrollWidth": 390,
@@ -89,7 +89,7 @@
       },
       "scan": {
         "partners": 9,
-        "text": "League-wide partner scan Balanced opportunities mode · policy vault50-bounded-v19 eligible · 0 excluded · 0 with a mutual package · 24 evaluations · 69.9 msEvery eligible franchise is assessed. Compat"
+        "text": "League-wide partner scan Balanced opportunities mode · policy vault50-bounded-v19 eligible · 0 excluded · 0 with a mutual package · 32 evaluations · 57.6 msEvery eligible franchise is assessed. Compat"
       },
       "scenarioAfterAdd": {
         "status": "",
@@ -102,20 +102,20 @@
       },
       "cancelled": {
         "statusMessage": "Optimizer search cancelled; no partial recommendation is ranked.",
-        "optText": "Trade optimizer · Championship contention Balanced opportunities mode · policy vault50-bounded-v10 evaluated · 0.2 ms · Thorough bounded search · cancelled · incomplete search; no global optimality claimed · 0 legal pack",
+        "optText": "Trade optimizer · Retooling Balanced opportunities mode · policy vault50-bounded-v10 evaluated · 0.1 ms · Thorough bounded search · cancelled · incomplete search; no global optimality claimed · 0 legal packagesDo nothing",
         "optimizingButton": false
       },
       "repeatedCycles": {
         "count": 10,
-        "p50Ms": 122,
-        "maxMs": 126
+        "p50Ms": 121,
+        "maxMs": 122
       },
       "afterCycles": {
         "scenarioPresent": true,
         "resetButtonDisabled": true
       },
       "requests": 98,
-      "bytes": 12303293,
+      "bytes": 12326361,
       "errors": [],
       "scrollWidth": 390,
       "innerWidth": 390
@@ -129,10 +129,10 @@
         "protectBoxes": 35,
         "targetBoxes": 37
       },
-      "optWallMs": 646,
-      "rafFramesDuringSearch": 39,
+      "optWallMs": 618,
+      "rafFramesDuringSearch": 38,
       "opt": {
-        "text": "Trade optimizer · Championship contention Balanced opportunities mode · policy vault50-bounded-v162 evaluated · 256.1 ms · Fast bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 62 legal packagesNo suitable recommendation: No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 7 measured non-dominated packages failed the balanced recommendation policy: partner-evidence-incomplete (7), market-price-outside-validate",
+        "text": "Trade optimizer · Retooling Balanced opportunities mode · policy vault50-bounded-v177 evaluated · 253.6 ms · Fast bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 77 legal packagesNo suitable recommendation: No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 6 measured non-dominated packages failed the balanced recommendation policy: partner-evidence-incomplete (6), market-price-outside-validated-fair-band (6",
         "buttons": [],
         "status": "",
         "scrollWidth": 1280,
@@ -147,7 +147,7 @@
       },
       "scan": {
         "partners": 9,
-        "text": "League-wide partner scan Balanced opportunities mode · policy vault50-bounded-v19 eligible · 0 excluded · 0 with a mutual package · 24 evaluations · 56.1 msEvery eligible franchise is assessed. Compat"
+        "text": "League-wide partner scan Balanced opportunities mode · policy vault50-bounded-v19 eligible · 0 excluded · 0 with a mutual package · 32 evaluations · 52.4 msEvery eligible franchise is assessed. Compat"
       },
       "scenarioAfterAdd": {
         "status": "",
@@ -160,20 +160,20 @@
       },
       "cancelled": {
         "statusMessage": "Optimizer search cancelled; no partial recommendation is ranked.",
-        "optText": "Trade optimizer · Championship contention Balanced opportunities mode · policy vault50-bounded-v10 evaluated · 0.3 ms · Thorough bounded search · cancelled · incomplete search; no global optimality claimed · 0 legal pack",
+        "optText": "Trade optimizer · Retooling Balanced opportunities mode · policy vault50-bounded-v10 evaluated · 0.1 ms · Thorough bounded search · cancelled · incomplete search; no global optimality claimed · 0 legal packagesDo nothing",
         "optimizingButton": false
       },
       "repeatedCycles": {
         "count": 10,
-        "p50Ms": 123,
-        "maxMs": 140
+        "p50Ms": 121,
+        "maxMs": 122
       },
       "afterCycles": {
         "scenarioPresent": true,
         "resetButtonDisabled": true
       },
       "requests": 78,
-      "bytes": 12092736,
+      "bytes": 12115804,
       "errors": [],
       "scrollWidth": 1280,
       "innerWidth": 1280
@@ -184,7 +184,7 @@
     "rows": 25,
     "afterRow": {
       "lookupText": " RB Jahmyr Gibbs DET · 24 9,621KTC value9,958market price, 7% over similar players from 15 trades, leagues like yours (10-team Superflex, 1 PPR, TE+) How oftenChanges hands less of",
-      "hash": "",
+      "hash": "#lookup",
       "hasParam": true,
       "shadowed": "object"
     },

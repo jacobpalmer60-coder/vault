@@ -2,7 +2,7 @@
   "engine": "chromium",
   "league": "1313454100225990656",
   "team": "1",
-  "startedAt": "2027-01-02T07:22:14.675Z",
+  "startedAt": "2027-01-02T07:59:42.177Z",
   "checks": {
     "A": {
       "title": "Skat Pack",
@@ -218,7 +218,7 @@
       }
     },
     "lineage": {
-      "followHref": "http://127.0.0.1:34317/trade_grades.html?league_id=1313454100225990656&section=lineage&asset=player%3A10229&asset_name=Rashee+Rice",
+      "followHref": "http://127.0.0.1:40589/trade_grades.html?league_id=1313454100225990656&section=lineage&asset=player%3A10229&asset_name=Rashee+Rice",
       "focus": "Lineage chain for Rashee Rice Show all assets",
       "explorerFirst": "Lineage chain for Rashee Rice Show all assets Universal asset lifecycle · every manager and asset The League of Gold · 1313454100225990656 · as of 2027-01-02 Live lifecycle model for all 10 managers: 575 assets, 415 players, 160 draft picks, 711 ownership spel"
     },
@@ -259,5 +259,5 @@
     "live-managers": "docs/vault-phone/screenshots/live-managers-390.png",
     "live-managers-trades": "docs/vault-phone/screenshots/live-managers-trades-390.png"
   },
-  "endedAt": "2027-01-02T07:22:35.549Z"
+  "endedAt": "2027-01-02T08:00:04.054Z"
 }

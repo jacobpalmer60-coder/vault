@@ -2,7 +2,7 @@
   "engine": "chromium",
   "width": 390,
   "height": 844,
-  "generatedAt": "2027-01-02T07:19:43.717Z",
+  "generatedAt": "2027-01-02T07:50:51.296Z",
   "method": "Landing state at 390x844 with the deterministic fixture. primary = first visible main action (primary destination, gold button, search field, then first control). answer = first visible task answer block. scrollNeededPx is the distance to bring that element clear of the fixed bottom navigation (viewport bottom minus 80px). tapsToAnswer is 0 when the answer/primary action is visible on arrival.",
   "routes": {
     "today.html": {
@@ -22,7 +22,7 @@
         "scrollNeededPx": 0
       },
       "answer": {
-        "text": "TEAM RECORD 10-4 4th place · 489.1 PPG ROSTER VALUE 120,060 1st of 10 POINTS SCORED 6,847 489.1 PPG · 14 regul",
+        "text": "TEAM RECORD 9-4-1 5th place · 489.0 PPG ROSTER VALUE 120,060 1st of 10 POINTS SCORED 6,847 489.0 PPG · 14 regu",
         "id": "tiles",
         "selector": "#tiles",
         "top": 170,
@@ -84,11 +84,11 @@
         "scrollNeededPx": 0
       },
       "answer": {
-        "text": "Add your assets Choose a trade partner Choose a trade partner to start building the offer.",
+        "text": "Add your assets Choose a trade partner Choose a trade partner to start building the offer. Strategy Lab · test",
         "id": "tradePhoneOfferActions",
         "selector": "#tradePhoneOfferActions, #tradeOfferActions, #tradePhoneOffer, #tradeNow",
         "top": 291,
-        "height": 66,
+        "height": 112,
         "left": 12,
         "width": 366,
         "inFirstScreen": true,
@@ -177,11 +177,11 @@
         "scrollNeededPx": 0
       },
       "answer": {
-        "text": "YOUR MARKET · SKAT PACK Your pieces going for more or less than similar players (same position and KTC value) ",
-        "id": "marketNudge",
-        "selector": "#marketNudge",
+        "text": "Choose a market view Look up a player or pick above, then choose a view. Your selected asset stays with you. V",
+        "id": "marketPhoneOverview",
+        "selector": "#marketPhoneOverview",
         "top": 476,
-        "height": 425,
+        "height": 499,
         "left": 12,
         "width": 366,
         "inFirstScreen": true,
@@ -208,7 +208,7 @@
         "scrollNeededPx": 0
       },
       "answer": {
-        "text": "MANAGER OVERVIEW SKAT PACK Record 10-4 Skat Pack are 10-4 in the league. Allocated trade win impact is unavail",
+        "text": "MANAGER OVERVIEW SKAT PACK Record 9-4-1 Skat Pack are 9-4-1 in the league. Allocated trade win impact is unava",
         "id": null,
         "selector": ".manager-brief",
         "top": 321,
@@ -270,7 +270,7 @@
         "scrollNeededPx": 0
       },
       "answer": {
-        "text": "Skat Pack @Skat Pack · #1 of 10 in value · 10-4 · 76% playoff odds Powerhouse DIRECTION Contending NEEDS None ",
+        "text": "Skat Pack @Skat Pack · #1 of 10 in value · 9-4-1 · 64% playoff odds Powerhouse DIRECTION Contending NEEDS None",
         "id": null,
         "selector": "#teamSummary, #summary, .team-hero, #overviewCards",
         "top": 252,
@@ -363,7 +363,7 @@
         "scrollNeededPx": 0
       },
       "answer": {
-        "text": "You're 4th, but can't clinch on your own yet. Can't clinch alone yet. Even winning all 14 games left, you need",
+        "text": "You're 5th, outside the playoff line. 0.5 games behind the playoff line (Super bo or bust, 10-4). Out after 14",
         "id": "you",
         "selector": ".m-lead, #playoffSummary, main .card",
         "top": 177,
@@ -549,7 +549,7 @@
         "scrollNeededPx": 0
       },
       "answer": {
-        "text": "CHECK PASSED. PLAYER PRICES 464 16 hours ago CHECK PASSED. PROJECTIONS 3,119 8 hours ago RECENT TRADES 60,000 ",
+        "text": "CHECK PASSED. PLAYER PRICES 464 16 hours ago CHECK PASSED. PROJECTIONS 3,119 1 hour ago RECENT TRADES 60,000 S",
         "id": "healthOverview",
         "selector": "#healthOverview",
         "top": 218,

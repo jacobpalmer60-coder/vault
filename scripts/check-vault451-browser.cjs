@@ -29,7 +29,7 @@ let browser = null, server = null;
   for (const width of [390, 1280]) {
     const page = await ctx.newPage(); await page.setViewportSize({ width, height: 900 }); const errs = watchErrors(page, 'trade-lab-' + width); let requests = 0, bytes = 0;
     page.on('response', async r => { requests++; try { const b = await r.body(); bytes += b.length; } catch {} });
-    await page.goto(origin + '/trade.html?league_id=' + LEAGUE, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.goto(origin + '/trade.html?league_id=' + LEAGUE + (width < 768 ? '#strategy-lab' : ''), { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForSelector('#strategyLab:not(.hidden)', { timeout: 60000 }); await page.waitForTimeout(500);
     const partnerOpts = await page.$$eval('#strategyPartner option', os => os.map(o => o.value)); if (partnerOpts.length > 1) await page.selectOption('#strategyPartner', partnerOpts[1]); await page.waitForTimeout(200);
     // Advanced controls must be present but collapsed by default.
@@ -78,6 +78,8 @@ let browser = null, server = null;
   {
     const page = await ctx.newPage(); await page.setViewportSize({ width: 390, height: 844 }); const errs = watchErrors(page, 'market-row-click-390');
     await page.goto(origin + '/market.html?league_id=' + LEAGUE, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    const allDest = page.locator('[data-market-go="all"]');
+    if (await allDest.isVisible().catch(() => false)) { await allDest.click(); await page.waitForTimeout(400); }
     await page.waitForSelector('#allBody tr', { timeout: 30000 }); await page.waitForTimeout(500);
     const rowCount = await page.locator('#allBody tr').count();
     await page.locator('#allBody tr td').first().click({ timeout: 5000 }); await page.waitForTimeout(1800);
@@ -106,7 +108,7 @@ let browser = null, server = null;
   ]) {
     const page = await ctx.newPage(); await page.setViewportSize({ width: 390, height: 844 }); const errs = watchErrors(page, name + '-390');
     await page.goto(origin + url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    if (name === 'draft') { const s = page.locator('#rookieEvidence summary'); if (await s.count()) await s.click().catch(() => {}); }
+    if (name === 'draft') { const more = page.locator('[data-draft-open="more"]'); if (await more.isVisible().catch(() => false)) { await more.click().catch(() => {}); await page.waitForTimeout(400); } const s = page.locator('#rookieEvidence summary'); if (await s.isVisible().catch(() => false)) { const open = await page.evaluate(() => !!document.getElementById('rookieEvidence')?.open); if (!open) await s.click().catch(() => {}); } await page.waitForSelector('#rookieResults [data-draft-intelligence]', { timeout: 8000 }).catch(() => {}); }
     await page.waitForTimeout(waitMs);
     let found = null; if (selector) found = await page.locator(selector).first().textContent({ timeout: 1800 }).catch(() => null);
     if (name === 'player_rankings') { const row = page.locator('tbody tr').first(); if (await row.count()) { await row.click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(2500); } found = await page.locator('[data-player-evidence]').first().textContent({ timeout: 2500 }).catch(() => null); }
