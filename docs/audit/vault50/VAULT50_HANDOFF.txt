@@ -1,4 +1,16 @@
-VAULT 5.0 FINAL RELEASE PREFLIGHT HANDOFF (NOT RELEASED)
+===============================================================================
+RELEASE-STATE RECONCILIATION — 2027-01-02 (supersedes "NOT RELEASED" below)
+===============================================================================
+MERGED: PR #91 merged into main on 2026-12-31T21:04:51Z by owner. Final PR head 5ed9e5f5031cc7c6b30d3464f611e14ad5b17cbe (55 PR commits; 244 files); merge commit c7da7481650c6edd6555afc3cfde298a51784192 (parents 722897464dc8dab09a07c5f9502e96211628ed4b + 5ed9e5f5; merge tree equals head tree). Current main tip 34f6ad0f includes the merge plus 24 data-only commits (all under data/).
+TESTED (hosted): final PR head 5ed9e5f5 passed Check site 53036560013, Browser UI smoke 53036560050, Live Sleeper league acceptance 53036560080 and WebKit dispatch 53036564388. Merge c7da7481 passed Check site 53038131406, Browser UI smoke 53038131437 (Chromium, including "Verify public Pages assets and mobile navigation"), Update data 53038131447, provider benchmark 53038131438 and control source receipts 53038131409 / 53038390643.
+FAILED (hosted): Unified Sleeper ingestion 53038131410 on c7da7481 failed; recent main ingestion runs also failed (53067760575, 53119208976, 53176891052, 53215598921; older 53026675033, 52960492799, 52894139063). Root cause not investigated here.
+DEPLOYED (hosted workflow evidence): pages build and deployment run 53038125677 on c7da7481 succeeded (build + deploy jobs); run 53217843563 on current main 34f6ad0f succeeded (build + deploy jobs). Pages API metadata and an independent public page fetch were not checked.
+UNVERIFIED: push/PR Check site and Browser UI smoke did not run on data-only tip 34f6ad0f (path filters); only Pages deployment ran there. Scheduled live-league last succeeded 53184118788 on ffee0e08 (2027-01-01T18:57Z) and had not run on 34f6ad0f at verification; ingestion failures open; Cloudflare/D1/Worker state, physical devices, screen readers and RUM unverified.
+ROLLBACK: previous main before merge 72289746. Revert application/merge changes preserving scheduled data; never force-push. See docs/development-standards.md section 8 and docs/vault-5-0.md.
+The preflight text below is a historical record. Do not use its "NOT RELEASED", "NOT merged", "NOT deployed", pending or "must rerun" statements as current status.
+===============================================================================
+
+VAULT 5.0 FINAL RELEASE PREFLIGHT HANDOFF (HISTORICAL PRE-MERGE RECORD)
 Date: 2026-12-31
 Branch: freebuff/a0e9064de147fab3ad3f4292 (Draft PR #91; resumed at 79031c2d; merged actual origin/main 55aa1d42 in 8c74b3a5; initial preflight commit 8aa6e73a; WebKit-filter fix 9b48f52c; merged origin/main 08c88a25 in 40750053; reconciled receipts in 50d0cdab; merged next origin/main 72289746 (prospective price refresh e9366a63 + source identities) in e7c58391; this final data reconciliation commit is HEAD — run git log -1)
 Draft PR: https://github.com/jacobpalmer60-coder/vault/pull/91

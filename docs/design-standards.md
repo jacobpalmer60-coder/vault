@@ -68,16 +68,23 @@ Headless Chromium covers fixture and public-league flows. It does not prove phys
 
 ## 7. Pending Vault 2.0 mobile redesign (not merged)
 
-The pending mobile redesign is on branch `freebuff/81b56f5f147c0af6167efa9c` (pushed as `origin/freebuff/81b56f5f147c0af6167efa9c`), based on `ecfa7d35` with two commits:
+Verified remote facts on 2027-01-02: branch `freebuff/81b56f5f147c0af6167efa9c` is at `9773de2846288db5cefec01376777f28f10cbc5f`. It is **5 commits ahead and 7 data-only commits behind** `main` (`34f6ad0f`); merge-base is `ffee0e08`, not `ecfa7d35`. Mobile-only commits (oldest first):
 
 - `951acc57` Vault 2.0: redesign app shell, Home, Trade, Grades, Managers and player lineage
 - `4edbc38c` Fix Vault 2.0 trade Back, shorten Trade Grades why and clarify win labels
+- `17ed69ec` Merge Vault 2.0 review branch into current main snapshot (merges `ffee0e08`)
+- `8623944d` Redesign Vault phone navigation and task-first flows
+- `9773de28` Default League to full season and restore desktop layout
 
-It adds `vault-ds.css` and `docs/vault-2.0-completion-report.md` (with 10 screenshots), rewires `vault-nav.js` to five destinations (Home, Trade, Grades, Managers, League), and redesigns Home, Trade Calculator, Trade Grades, Managers, player asset lineage and shared League styling. The report states pricing formulas, grading weights, projections and datasets are unchanged. At audit it is 2 commits ahead of and 18 data-only commits behind current `main`, not merged and not deployed.
+Diff `ffee0e08..9773de28`: 127 files changed, 92 added and 35 modified (+6,285 / −577), including 26 HTML pages (new `players.html` and `trade_home.html`; all existing pages modified), new `vault-ds.css`, `vault-nav.js` rewrite to five destinations (Home, Trade, Grades, Managers, League), new and updated browser/test scripts, docs and 80 screenshots. `browser-smoke.yml` adds the branch-only trade-back browser check (`check-trade-back-browser.cjs`; not on `main`) and its path filters; `trade-outcomes.js` and new tests are included.
+
+**Calculation vs presentation classification.** No shared pricing, valuation, grading or projection engine changed: `vault-core.js`, `vault-contracts.js`, `strategy-*`, `market-data.js`, `coach.js`, `team-impact.js`, `dynasty-intelligence.js`, `asset-lifecycle.js`, `roster-plan.js`, `pricing-provenance.js`, `package-pricing.js` and `trade-policy.js` are untouched. Runtime changes are presentation/semantics: `trade-outcomes.js` adds display-only helpers (`signed()`, `measureNote()`, `regularAllocation()`, brief HTML labels) while `sideResult` and stored `allocatedOutcome` calculations are unchanged (new test asserts the stored rounded value `0.0384615`); `trade_grades.html` and `managers.html` add display-only helpers/aggregates over existing `allocatedOutcome`/season fields; `today.html` adds a recorded weekly-points chart; `player-card.js` adds read-only Sleeper transaction fetching and asset-lineage rendering; `vault-nav.js` changes navigation/shell; `how_we_grade.html` adds a methodology paragraph. These page-local aggregates and labels need display-correctness review against the underlying outcome fields; they are not a core valuation-model change.
+
+**Stale branch records:** `docs/vault-2.0-completion-report.md` on the branch still describes base `ecfa7d35` and the first two commits only. It omits the merge `17ed69ec`, `8623944d`, `9773de28`, `players.html`, `trade_home.html`, new scripts/docs and the later page counts, and says `how_we_grade.html` was not modified although a paragraph was added. Update it when the branch is reviewed.
 
 Rules until it is reviewed and released:
 
-- Do not edit, rebase, cherry-pick from or discard this branch as part of unrelated work. Preserve it.
+- Do not edit, rebase, cherry-pick from or discard this branch as part of unrelated work. Preserve it; fetch/read-only audit is allowed.
 - Treat `vault-ds.css`, the new five-tab shell and the report as a **proposal**, not the current baseline. Current `main` still uses `vault.css` and the Home/League/Trade/Market/More navigation groups.
-- Review it as one coherent UI change on a fresh branch from current `main`: rebase, confirm no data/math/policy changes, rerun the full local Chromium suite plus new trade-back browser check, verify 320–430px and desktop, check missing-evidence and no-league states, review screenshots, then run independent review.
+- Review it as one coherent UI change on a fresh branch from current `main`: rebase the 5 commits, update the stale report/roadmap/patch notes, confirm no data/math/policy changes and verify the new display helpers and aggregates, rerun the full local Chromium suite plus new trade-back browser check, hosted WebKit, verify 320–430px and desktop, check missing-evidence and no-league states, review screenshots, then run independent review.
 - Reconcile its `docs/ROADMAP.md` entry, `patch_notes.html`, `how_we_grade.html` and this design document when it merges. Do not let design tokens diverge silently between `vault.css` and `vault-ds.css`.

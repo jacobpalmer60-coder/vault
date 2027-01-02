@@ -1,6 +1,8 @@
 # Vault 5.0 progress ledger
 
-## 2026-12-31 · Final release preflight (not released)
+> **2027-01-02 release-state reconciliation:** Vault 5.0 is merged (`c7da7481`, PR #91, final head `5ed9e5f5`), tested on final PR head and merge commit via hosted Actions, and Pages-deployed (`53038125677`, `53217843563`). Unified Sleeper ingestion remains failing (`53038131410` and recent main runs). The text below is historical pre-merge ledger text. See [vault-5-0.md](../../vault-5-0.md) and [development standards §8](../../development-standards.md).
+
+## 2026-12-31 · Final release preflight (historical pre-merge record; superseded)
 
 **Scope and status.** Resumed Draft PR #91 on `freebuff/a0e9064de147fab3ad3f4292` at `79031c2d`; merged actual `origin/main` `55aa1d42` in `8c74b3a5`; initial preflight commit `8aa6e73a`; WebKit-filter fix `9b48f52c`; merged latest `origin/main` `08c88a25` in `40750053`; this final reconciliation commit is HEAD (run `git log -1`). **Local validation passed, including full Chromium 128/128 and long-session growth 13.91 MB on merged tree `40750053`. On `8aa6e73a` hosted Check site `53030908015` and live-league `53030907997` passed; initial WebKit `53030916791` was 127/128 and exposed one exact WebKit combined CORS message, fixed in `9b48f52c`; post-fix WebKit dispatch `53032788339` on `9b48f52c` succeeded. Merged next `origin/main` `72289746` (prospective price-shadow refresh `e9366a63` + source identities) in `e7c58391`. Hosted on `50d0cdab`: Check site `53034816065`, live-league `53034816057`, PR Chromium/product audit `53034816055` and WebKit dispatch `53034825102` all succeeded; final data reconciliation commit `e7c58391` awaits hosted rerun.** **Not merged, not deployed.** Pricing formulas, grading weights, Vault Values, crawler/schedules and API ceilings unchanged. PR #90 head `01e3824c` is fully superseded (all its commits are ancestors of PR #91).
 

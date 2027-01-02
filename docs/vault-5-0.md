@@ -1,6 +1,16 @@
-# Vault 5.0 — scoped checkpoint (not released)
+# Vault 5.0 — release ledger
 
-## 2026-12-31 · Final release preflight (not released)
+## 2027-01-02 · Release-state reconciliation
+
+Vault 5.0 is **merged, tested and Pages-deployed** according to hosted GitHub Actions evidence checked on 2027-01-02. Entries below dated 2026-12-31 are historical pre-merge records; their "not released / not merged / must rerun" text is superseded by this section.
+
+- **Merged:** Draft PR #91 final head `5ed9e5f5031cc7c6b30d3464f611e14ad5b17cbe` merged into `main` as `c7da7481650c6edd6555afc3cfde298a51784192` on 2026-12-31T21:04:51Z (base `722897464dc8dab09a07c5f9502e96211628ed4b`; 55 PR commits; 244 files; merge tree equals head tree). Current `main` tip `34f6ad0f` contains the merge plus 24 data-only commits (all under `data/`).
+- **Tested (hosted):** on final PR head `5ed9e5f5`, Check site `53036560013`, Browser UI smoke `53036560050`, Live Sleeper league acceptance `53036560080` and WebKit dispatch `53036564388` passed. On merge `c7da7481`, Check site `53038131406` (`check` and `vault50-analysis` jobs), Browser UI smoke `53038131437` (Chromium, including "Verify public Pages assets and mobile navigation"), Update data `53038131447`, provider benchmark `53038131438` and control source receipts `53038131409` / `53038390643` passed. Unified Sleeper ingestion `53038131410` failed.
+- **Deployed (hosted workflow evidence):** `pages build and deployment` succeeded on merge `c7da7481` (`53038125677`) and on current `main` `34f6ad0f` (`53217843563`), with build and deploy jobs successful. Pages API metadata and an independent public page fetch were not checked.
+- **Unverified / open:** `34f6ad0f` has Pages deployment only; push/PR Check site and Browser UI smoke did not run on the 24 data-only commits. Scheduled Live Sleeper league acceptance last succeeded on `ffee0e08` (`53184118788`, 2027-01-01T18:57Z) and had not run on `34f6ad0f` at verification. Recent `Unified Sleeper ingestion` runs failed (`53038131410`, `53067760575`, `53119208976`, `53176891052`, `53215598921`), plus older sampled failures `53026675033`, `52960492799`, `52894139063`; root cause not investigated here. Cloudflare/D1/Worker state, physical devices, screen readers, RUM and independent public site fetch remain unverified. Local preflight results on `40750053` (Chromium 128/128, long-session 13.91 MB, Stage 6 15/15, data integrity 30/30 with 5 findings) remain historical evidence.
+- **Rollback revision:** previous `main` before merge `72289746`. If a regression appears, revert application/merge changes while preserving scheduled data refreshes, regenerate manifests/receipts, verify integrity/stamps, redeploy Pages; never force-push. Details: [development standards §8](development-standards.md), [ROADMAP.md](ROADMAP.md), [technical debt](technical-debt.md).
+
+## 2026-12-31 · Final release preflight (historical pre-merge record; superseded)
 
 - **Strict external-network error filter:** replaced the `532719e1` broad keyword filter with anchored browser-generated network messages only, requiring a recorded external request/response failure; local/same-origin failures and application exceptions remain errors. 100 ms settlement preserves ordering; offline 12/12 and Chromium 14/14 tests include real application exceptions failing acceptance and WebKit's exact combined CORS resource message (allowed only with a recorded external failure; initial hosted WebKit dispatch `53030916791` failed only `evidence.market` on this form); wired into CI workflows.
 - **Main compatibility and fixture:** merged `origin/main` `55aa1d42` in `8c74b3a5` and latest `origin/main` `08c88a25` (price/current Trade Lab refresh `2b8a1a4e` + source identities) in `40750053`; rebuilt health summary (24,998 feed entries; prices updated 2026-12-31T15:04:52Z; recent window 2026-12-31T20:19Z), control-source manifest from merged tree (14 paths), asset-lifecycle manifest (55 files), historical source digests (34) and receipts. Fixture explicitly selects partner `6` (main projections reduced automatic options to 5); bounded thorough run recorded 12 alternatives (5 visible, 7 collapsed); strict assertions retained.
@@ -15,7 +25,7 @@
 - **Competitive benchmark:** 53 scenarios across six formats and 23 Gold trades; native calculator executions separated from reconstructed snapshots; league-aware comparison and coverage metadata corrected; 15/15 checks; no superiority or agreement-as-correctness claim.
 - **Gates:** registry 93 entries/15 live checks; CI workflows updated; no merge or deploy. Hosted CI/WebKit and full handoff details are recorded in [PROGRESS.md](audit/vault50/PROGRESS.md) and [VAULT50_HANDOFF.txt](audit/vault50/VAULT50_HANDOFF.txt).
 
-Status: Vault 5.0 release is withheld pending independent review and explicit owner approval. Earlier checkpoint scope below is preserved as history.
+Historical pre-merge status (superseded 2027-01-02): Vault 5.0 release was withheld pending independent review and explicit owner approval at this preflight. PR #91 has since been merged (`c7da7481`), tested and Pages-deployed; see the reconciliation section above. Earlier checkpoint scope below is preserved as history.
 
 ## What changed in this checkpoint
 

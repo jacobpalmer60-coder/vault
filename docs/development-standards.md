@@ -4,6 +4,8 @@ Date: 2027-01-02. Status: repository convention. This is the entry map for engin
 
 Related: [AGENTS.md](../AGENTS.md), [development workflow](development-workflow.md), [design standards](design-standards.md), [technical debt](technical-debt.md).
 
+Use the three risk levels in [development workflow §1](development-workflow.md) to size validation. Do not run all 135 check scripts or require every role for every change.
+
 ## 1. Sources of truth
 
 | Area | Authoritative source | Notes |
@@ -75,7 +77,7 @@ See [design standards](design-standards.md) for the current tokens, widths, comp
 - Mobile minimum width is 320px; test 320, 375, 390, 430, 768, 1024, 1280 and 1920px for broad UI work. No horizontal overflow, no unnamed controls, no duplicate IDs, no uncaught page errors, no text below 10px.
 - Phone standalone controls aim for at least 44px touch targets; dense tables become labeled cards at narrow widths where implemented. Inline links and compact desktop controls are classified separately and disclosed.
 - Preserve league/team selection, freshness indicators, missing-evidence disclosures, keyboard behavior and error states. A visible UI change needs `patch_notes.html` and a truthful `how_we_grade.html`.
-- The pending Vault 2.0 mobile redesign is a separate unmerged branch; do not mix it into unrelated UI changes.
+- The pending Vault 2.0 mobile redesign (remote tip `9773de28`, 5 commits ahead / 7 data-only commits behind `main`, see [design standards §7](design-standards.md)) is a separate unmerged branch; do not mix it into unrelated UI changes.
 
 ## 5. Testing and regression requirements
 
@@ -98,6 +100,8 @@ See [design standards](design-standards.md) for the current tokens, widths, comp
 | Browser and visual (Chromium) | `node scripts/check-browser-ui.cjs`; `node scripts/check-phase-two-browser.cjs`; `node scripts/check-long-session-441.cjs chromium`; `node scripts/check-browser-error-filter.cjs --browser`; `node scripts/check-vault451-browser.cjs chromium`; `node scripts/check-vault46-browser.cjs chromium`; `node scripts/audit-vault50-product-mobile.cjs` |
 | Live league (read-only) | `node scripts/check-live-trade-parity.js`; `node scripts/check-live-manager-browser.cjs`; `node scripts/smoke-trade-flow.js <leagueId>` with a local server and Chromium path |
 | WebKit (hosted dispatch) | `browser-smoke.yml` workflow dispatch with `webkit_only=true`; local WebKit was not supported in the cloud VM |
+
+**Risk-based selection.** Match checks to touched code and risk level; the list above is a menu, not a per-change checklist. **Low:** `node --check` on changed JS, focused module test, affected local viewport check for UI, `stamp-assets.js --check` when assets/CSS changed. **Medium:** relevant Node regression checks for affected pages/modules, relevant Chromium browser suites and routes, local phone/tablet/desktop evidence, independent review. **High:** full applicable set (core/math, affected contracts/engines, applicable `check-site.yml` jobs, data integrity/workflow/worker/archive checks where affected, relevant Chromium/WebKit/live checks, independent review, owner approval). Record skipped or blocked checks.
 
 Notes:
 
@@ -127,10 +131,12 @@ Some checks rewrite receipts or manifest files. Run them from a clean tree and i
 | Mobile and desktop regression | Affected routes work at phone, tablet and desktop widths with populated and missing-evidence states | Viewports, routes, results, screenshots/artifacts |
 | Browser and visual | Relevant browser suites pass without suppressed app errors; layout/accessibility reviewed | Browser commands, pass counts, axe results, screenshots, known limits |
 | Backward compatibility | Existing routes/deep links/storage/public JSON/worker contracts/workflow limits preserved or migrated; no unapproved model or schedule change | Compatibility notes, migration notes, rollback revision |
-| Independent code review | Non-implementer reviews diff and evidence; defects resolved or explicitly accepted | Reviewer name/tool, findings, resolution, sign-off or hold |
+| Independent code review | Medium/High: non-implementer reviews diff and evidence; Low: lightweight review; defects resolved or explicitly accepted | Reviewer name/tool, findings, resolution, sign-off or hold |
 | Deployment approval | All applicable gates pass; rollback revision recorded; approved release path and owner rule allow deployment | Approval basis, revision, hosted CI/Pages or deployment result, what remains unverified |
 
 Missing, skipped or blocked evidence is recorded as missing; it must never be treated as neutral, a pass or a zero result. Hold failing changes.
+
+Risk mapping: Low applies the functional gate plus affected UI and backward-compatibility gates with focused tests and lightweight review; Medium adds relevant regression checks and independent review; High requires full applicable validation and required owner approval. All gates apply whenever relevant.
 
 ## 7. Backward compatibility and change control
 
@@ -144,4 +150,10 @@ Missing, skipped or blocked evidence is recorded as missing; it must never be tr
 
 ## 8. Verification status and open limits
 
-As of 2027-01-02 the repository contains Vault 5.0 merged into `main` at `c7da7481` and later scheduled data commits through `34f6ad0f`. The latest checked-in Vault 5.0 validation receipts (for example data integrity 30/30 with 5 findings, Stage 6 review 15/15, Chromium 128/128) were produced before or around the merge and on earlier revisions; hosted CI, WebKit and deployment status for the current merged tip are not recorded in the repository. See [technical debt](technical-debt.md). Re-run checks before relying on an old receipt.
+Reconciled 2027-01-02 from hosted GitHub Actions evidence; historical local receipts remain dated evidence and do not prove the current tree.
+
+- **Merged:** PR #91 final head `5ed9e5f5` was merged into `main` as `c7da7481` on 2026-12-31T21:04:51Z (base `72289746`; 55 PR commits; 244 files; merge tree equals final head tree). Current `main` tip `34f6ad0f` contains the merge plus 24 data-only commits (all under `data/`).
+- **Tested (hosted):** on final PR head `5ed9e5f5`, Check site `53036560013`, Browser UI smoke `53036560050`, Live Sleeper league acceptance `53036560080` and WebKit dispatch `53036564388` passed. On merge `c7da7481`, Check site `53038131406`, Browser UI smoke `53038131437` (Chromium, including "Verify public Pages assets and mobile navigation"), Update data `53038131447`, provider benchmark `53038131438` and control source receipts `53038131409` / `53038390643` passed. Unified Sleeper ingestion `53038131410` failed.
+- **Deployed (hosted workflow evidence):** `pages build and deployment` succeeded on merge `c7da7481` (`53038125677`) and on current `main` `34f6ad0f` (`53217843563`), with build and deploy jobs successful. The public asset/mobile-navigation step passed in `53038131437`. Pages API metadata and an independent public page fetch were not checked.
+- **Unverified / open:** `34f6ad0f` has Pages deployment only; push/PR Check site and Browser UI smoke did not run on the 24 data-only commits. Scheduled Live Sleeper league acceptance last succeeded on `ffee0e08` (`53184118788`, 2027-01-01T18:57Z) and had not run on `34f6ad0f` at verification. Recent `Unified Sleeper ingestion` runs failed (`53038131410`, `53067760575`, `53119208976`, `53176891052`, `53215598921`); older sampled failures: `53026675033`, `52960492799`, `52894139063`. Root cause not investigated here. Cloudflare/D1/Worker state, physical devices, screen readers, RUM and independent public site fetch remain unverified. Latest checked-in local receipts (data integrity 30/30 with 5 findings, Stage 6 15/15, Chromium 128/128 on `40750053`) are historical pre-merge evidence.
+- **Rollback revision:** previous `main` before merge `72289746`. If a regression appears, revert application/merge changes while preserving scheduled data refreshes; never force-push. See [vault-5-0.md](vault-5-0.md) and [technical debt](technical-debt.md).

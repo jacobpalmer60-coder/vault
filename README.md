@@ -55,7 +55,7 @@ scripts like `build-trade-lab.js`. Readable team data stays on the computer.
 
 ## Working on it
 
-Start with [AGENTS.md](AGENTS.md). Multi-agent roles, ownership and quality gates are in [docs/development-workflow.md](docs/development-workflow.md); engineering, design and testing standards are in [docs/development-standards.md](docs/development-standards.md) and [docs/design-standards.md](docs/design-standards.md); current debt and priorities are in [docs/technical-debt.md](docs/technical-debt.md).
+Start with [AGENTS.md](AGENTS.md). Risk-based workflow (Low/Medium/High), optional roles, ownership and quality gates are in [docs/development-workflow.md](docs/development-workflow.md); engineering, design and testing standards are in [docs/development-standards.md](docs/development-standards.md) and [docs/design-standards.md](docs/design-standards.md); current debt and priorities are in [docs/technical-debt.md](docs/technical-debt.md).
 
 Rules that have bitten before:
 
