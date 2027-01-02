@@ -1,14 +1,14 @@
 {
   "schema": "vault50-data-integrity-v1",
   "kind": "stage-6d-data-integrity-audit",
-  "generatedAt": "2026-12-31T20:52:32.600Z",
-  "branchHead": "e7c583917afa22724ebd901b2db43ebc173c548a",
+  "generatedAt": "2027-01-02T08:36:55.025Z",
+  "branchHead": "80cedbb48b497b0534ba1429669c189ae05aba0c",
   "strictMode": false,
   "summary": {
     "checks": 30,
     "passed": 30,
     "failed": 0,
-    "findings": 5,
+    "findings": 7,
     "trades": 8359282,
     "leagueSeasons": 435519,
     "latestRunAt": "2026-12-30T22:48:30.921Z",
@@ -20,8 +20,8 @@
       "name": "all checked-in data JSON files parse",
       "ok": true,
       "detail": {
-        "files": 111,
-        "bytes": 86455906,
+        "files": 113,
+        "bytes": 86308213,
         "errors": []
       }
     },
@@ -88,8 +88,8 @@
       "name": "health-summary KTC feed count equals observed slim rows",
       "ok": true,
       "detail": {
-        "healthCount": 24998,
-        "observed": 24998,
+        "healthCount": 24997,
+        "observed": 24997,
         "declared": 25000
       }
     },
@@ -97,16 +97,16 @@
       "name": "health-summary recent counts and observed window match the files",
       "ok": true,
       "detail": {
-        "start": "2026-11-16",
-        "end": "2026-12-13",
-        "days": 28,
+        "start": "2026-11-18",
+        "end": "2026-12-14",
+        "days": 27,
         "capped": [
           true,
           true
         ],
         "updated": [
-          "2026-12-31T20:19:24.743Z",
-          "2026-12-31T20:19:32.423Z"
+          "2027-01-02T07:00:56.631Z",
+          "2027-01-02T07:01:00.659Z"
         ]
       }
     },
@@ -132,7 +132,7 @@
           "crawled": 2610774,
           "ratePct": 71.5,
           "leagues": 136337,
-          "updated": "2026-12-31T20:08:14.285Z",
+          "updated": "2027-01-02T06:53:48.950Z",
           "years": [
             "2020",
             "2021",
@@ -148,7 +148,7 @@
           "crawled": 2179514,
           "ratePct": 71.2,
           "leagues": 98058,
-          "updated": "2026-12-31T20:11:51.318Z",
+          "updated": "2027-01-02T06:56:02.456Z",
           "years": [
             "2020",
             "2021",
@@ -164,7 +164,7 @@
           "crawled": 1243891,
           "ratePct": 71.5,
           "leagues": 61107,
-          "updated": "2026-12-31T20:14:09.987Z",
+          "updated": "2027-01-02T06:57:27.450Z",
           "years": [
             "2020",
             "2021",
@@ -180,7 +180,7 @@
           "crawled": 1950031,
           "ratePct": 69.1,
           "leagues": 105751,
-          "updated": "2026-12-31T20:03:59.982Z",
+          "updated": "2027-01-02T06:51:17.269Z",
           "years": [
             "2020",
             "2021",
@@ -196,7 +196,7 @@
           "crawled": 207265,
           "ratePct": 70.6,
           "leagues": 9873,
-          "updated": "2026-12-31T20:14:36.383Z",
+          "updated": "2027-01-02T06:57:41.799Z",
           "years": [
             "2021",
             "2022",
@@ -211,7 +211,7 @@
           "crawled": 64581,
           "ratePct": 65.3,
           "leagues": 3480,
-          "updated": "2026-12-31T20:11:59.406Z",
+          "updated": "2027-01-02T06:56:08.193Z",
           "years": [
             "2021",
             "2022",
@@ -233,7 +233,7 @@
           "crawled": 8256056,
           "priced": 5843877,
           "unmapped": 103226,
-          "sourceUpdated": "2026-12-31T20:03:59.982Z"
+          "sourceUpdated": "2027-01-02T06:51:17.269Z"
         },
         "differenceCrawlMinusResearchCrawled": 103226,
         "newestRunNewTrades": 1619,
@@ -319,8 +319,8 @@
       "name": "dynasty-intelligence-audit pick snapshot receipt matches current pick-value-history",
       "ok": true,
       "detail": {
-        "receipt": 1207,
-        "current": 1207
+        "receipt": 1208,
+        "current": 1208
       }
     },
     {
@@ -343,7 +343,7 @@
       "name": "control-source manifest blob check completed and drift is disclosed",
       "ok": true,
       "detail": {
-        "headDrift": 0,
+        "headDrift": 2,
         "strict": false
       }
     },
@@ -441,13 +441,43 @@
       "finding": "228 normalized-name groups cover 586 of 12229 Sleeper players; 15 KTC-ranked names match more than one Sleeper player (0 unmatched after aliases).",
       "evidence": {
         "missingPosition": 240,
-        "missingTeam": 9386,
+        "missingTeam": 9384,
         "duplicateGroups": 228,
         "playersInDuplicateNameGroups": 586,
         "ktcAmbiguous": 15,
         "ktcUnmatched": 0
       },
       "interpretation": "Name equality is insufficient for unique identity. Vault.findSleeperId disambiguates by position/team, but name-keyed price/history joins outside the owned files can merge same-name players. Do not infer duplicate identity from matching names or compact rows."
+    },
+    {
+      "id": "control-manifest-head-drift",
+      "severity": "publication-integrity",
+      "status": "reported",
+      "finding": "2 of 14 control-source manifest paths do not match their HEAD blob identity (status.html, trade.html).",
+      "evidence": [
+        {
+          "file": "status.html",
+          "recorded": "6838e7843ae89fbf42b7f30a7ddf25fd3107c273",
+          "head": "11da0f9b5fee76f4cd23219d786514d0f42a0e48"
+        },
+        {
+          "file": "trade.html",
+          "recorded": "dac852766962c7a77fa42b2ff70723d3a7ec8145",
+          "head": "a07cfc6746ed08ddb8e40a5dc3c659444c9cc433"
+        }
+      ],
+      "interpretation": "The control-source manifest is a derived receipt published by control-source-receipts.yml. It was not regenerated after code/doc merges on this branch. No silent rewrite was performed here; regenerate it from the same committed tree in the release publication step."
+    },
+    {
+      "id": "control-manifest-worktree-drift",
+      "severity": "publication-integrity",
+      "status": "reported",
+      "finding": "2 control-source manifest paths differ from the working tree (includes uncommitted Stage 6 edits).",
+      "evidence": [
+        "status.html",
+        "trade.html"
+      ],
+      "interpretation": "Expected while changes are uncommitted. Rebuild the manifest after committing the final tree; keep the dated receipt rather than editing blob ids by hand."
     },
     {
       "id": "health-research-flag",
@@ -464,19 +494,19 @@
       "id": "recent-file-window",
       "severity": "reporting",
       "status": "disclosed-not-resampled",
-      "finding": "Recent Sleeper trade files are capped at 30,000 rows per format; observed window is 2026-11-16 to 2026-12-13 (28 days), not a full 45-day sample, and the file updated timestamp is newer than the retained rows.",
+      "finding": "Recent Sleeper trade files are capped at 30,000 rows per format; observed window is 2026-11-18 to 2026-12-14 (27 days), not a full 45-day sample, and the file updated timestamp is newer than the retained rows.",
       "evidence": {
         "rows": [
           30000,
           30000
         ],
         "updated": [
-          "2026-12-31T20:19:24.743Z",
-          "2026-12-31T20:19:32.423Z"
+          "2027-01-02T07:00:56.631Z",
+          "2027-01-02T07:01:00.659Z"
         ],
-        "start": "2026-11-16",
-        "end": "2026-12-13",
-        "days": 28,
+        "start": "2026-11-18",
+        "end": "2026-12-14",
+        "days": 27,
         "note": "status.html now consumes trades.recentWindow and no longer claims a fixed 45-day sample."
       },
       "interpretation": "The cap is a known selection mechanism (recentSpread hashes trades within days). Do not treat the file as a complete 45-day sample or infer duplicate identity from identical compact rows."
@@ -497,8 +527,8 @@
   ],
   "evidence": {
     "inventory": {
-      "jsonFiles": 111,
-      "bytes": 86455906,
+      "jsonFiles": 113,
+      "bytes": 86308213,
       "nonFiniteOrParseErrors": 0,
       "errors": []
     },
@@ -588,7 +618,7 @@
           "crawled": 2610774,
           "ratePct": 71.5,
           "leagues": 136337,
-          "updated": "2026-12-31T20:08:14.285Z",
+          "updated": "2027-01-02T06:53:48.950Z",
           "years": [
             "2020",
             "2021",
@@ -604,7 +634,7 @@
           "crawled": 2179514,
           "ratePct": 71.2,
           "leagues": 98058,
-          "updated": "2026-12-31T20:11:51.318Z",
+          "updated": "2027-01-02T06:56:02.456Z",
           "years": [
             "2020",
             "2021",
@@ -620,7 +650,7 @@
           "crawled": 1243891,
           "ratePct": 71.5,
           "leagues": 61107,
-          "updated": "2026-12-31T20:14:09.987Z",
+          "updated": "2027-01-02T06:57:27.450Z",
           "years": [
             "2020",
             "2021",
@@ -636,7 +666,7 @@
           "crawled": 1950031,
           "ratePct": 69.1,
           "leagues": 105751,
-          "updated": "2026-12-31T20:03:59.982Z",
+          "updated": "2027-01-02T06:51:17.269Z",
           "years": [
             "2020",
             "2021",
@@ -652,7 +682,7 @@
           "crawled": 207265,
           "ratePct": 70.6,
           "leagues": 9873,
-          "updated": "2026-12-31T20:14:36.383Z",
+          "updated": "2027-01-02T06:57:41.799Z",
           "years": [
             "2021",
             "2022",
@@ -667,7 +697,7 @@
           "crawled": 64581,
           "ratePct": 65.3,
           "leagues": 3480,
-          "updated": "2026-12-31T20:11:59.406Z",
+          "updated": "2027-01-02T06:56:08.193Z",
           "years": [
             "2021",
             "2022",
@@ -694,7 +724,7 @@
         "crawled": 8256056,
         "priced": 5843877,
         "unmapped": 103226,
-        "sourceUpdated": "2026-12-31T20:03:59.982Z"
+        "sourceUpdated": "2027-01-02T06:51:17.269Z"
       },
       "differenceCrawlMinusResearchCrawled": 103226,
       "newestRunNewTrades": 1619,
@@ -711,22 +741,22 @@
       "sameIdSingleEntry": true,
       "compactFeedExactDuplicateRows": {
         "ktc-oneQB": {
-          "rows": 3415,
-          "exactDuplicateRows": 37
+          "rows": 3374,
+          "exactDuplicateRows": 36
         },
         "ktc-sf": {
-          "rows": 21583,
-          "exactDuplicateRows": 312
+          "rows": 21623,
+          "exactDuplicateRows": 321
         }
       },
       "recentExactDuplicateRows": {
         "recent-oneQB": {
           "rows": 30000,
-          "exactDuplicateRows": 338
+          "exactDuplicateRows": 348
         },
         "recent-sf": {
           "rows": 30000,
-          "exactDuplicateRows": 697
+          "exactDuplicateRows": 671
         }
       },
       "policy": "Exact duplicate compact rows are reported, not deleted. KTC compact rows and recent Sleeper summary rows carry no transaction_id; identical rows may be legitimate distinct trades, so content equality is never used to infer duplicate identity. Sleeper crawler records remain keyed by transaction_id."
@@ -734,7 +764,7 @@
     "playerIdentity": {
       "sleeperPlayers": 12229,
       "missingPosition": 240,
-      "missingTeam": 9386,
+      "missingTeam": 9384,
       "aliasNormalizedDuplicateNameGroups": 228,
       "playersInDuplicateNameGroups": 586,
       "duplicateExamples": [
@@ -815,19 +845,19 @@
           ]
         },
         {
-          "name": "Kenneth Walker III",
-          "matches": 2,
-          "positions": [
-            "WR",
-            "RB"
-          ]
-        },
-        {
           "name": "Justin Jefferson",
           "matches": 2,
           "positions": [
             "WR",
             "LB"
+          ]
+        },
+        {
+          "name": "Kenneth Walker III",
+          "matches": 2,
+          "positions": [
+            "WR",
+            "RB"
           ]
         },
         {
@@ -960,10 +990,10 @@
       }
     },
     "lifecycleResearch": {
-      "builtAt": "2026-12-31T20:50:43.487Z",
+      "builtAt": "2027-01-02T08:36:52.010Z",
       "files": 55,
       "eligibleFiles": 9,
-      "bytes": 26724827,
+      "bytes": 26271681,
       "schema": "vault-asset-lifecycle-research-v1",
       "hashMismatches": 0,
       "missingFiles": 0
@@ -980,13 +1010,37 @@
       },
       "controlManifest": {
         "files": 14,
-        "headDrift": [],
-        "worktreeDrift": [],
+        "headDrift": [
+          {
+            "file": "status.html",
+            "recorded": "6838e7843ae89fbf42b7f30a7ddf25fd3107c273",
+            "head": "11da0f9b5fee76f4cd23219d786514d0f42a0e48"
+          },
+          {
+            "file": "trade.html",
+            "recorded": "dac852766962c7a77fa42b2ff70723d3a7ec8145",
+            "head": "a07cfc6746ed08ddb8e40a5dc3c659444c9cc433"
+          }
+        ],
+        "worktreeDrift": [
+          {
+            "file": "status.html",
+            "recorded": "6838e7843ae89fbf42b7f30a7ddf25fd3107c273",
+            "current": "11da0f9b5fee76f4cd23219d786514d0f42a0e48",
+            "head": "11da0f9b5fee76f4cd23219d786514d0f42a0e48"
+          },
+          {
+            "file": "trade.html",
+            "recorded": "dac852766962c7a77fa42b2ff70723d3a7ec8145",
+            "current": "fc0422e3df27b7546e2006eacdc5fabd42f65479",
+            "head": "a07cfc6746ed08ddb8e40a5dc3c659444c9cc433"
+          }
+        ],
         "modelCheck": {
-          "id": 51864510761,
-          "sha": "e7fe1ed20667367e7fe6e0e89813bdafde0d4680",
+          "id": 53250726407,
+          "sha": "2aea51bdc098132d409521ca681a9b7d2f1ec924",
           "conclusion": "success",
-          "updatedAt": "2026-12-25T23:31:36Z"
+          "updatedAt": "2027-01-02T04:55:27Z"
         }
       }
     },

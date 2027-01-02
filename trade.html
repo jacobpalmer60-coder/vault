@@ -511,6 +511,11 @@
   .trade-workspace #tradePackage{order:2}
   .trade-workspace #tradePhoneOfferActions{order:3;display:block;margin:0}
   .trade-workspace #tradeBar{order:4}
+  .trade-workspace #tradeBar[data-tab="verdict"]:not(.hidden){display:flex;flex-direction:column}
+  .trade-workspace #tradeBar[data-tab="verdict"] #tradeTabs{order:1}
+  .trade-workspace #tradeBar[data-tab="verdict"] #tradeAnswer{order:2}
+  .trade-workspace #tradeBar[data-tab="verdict"] #workBoth{order:3}
+  .trade-workspace #tradeBar[data-tab="verdict"]>.trade-analysis-actions{order:4}
   .trade-workspace .trade-picker{order:5}
   .trade-workspace #compareTray{order:6}
   .trade-workspace [data-side-add]{display:none!important}

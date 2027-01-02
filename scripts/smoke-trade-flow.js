@@ -55,6 +55,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       (loaded.status?' — '+loaded.status:'')+
       '. Check Sleeper connectivity and local Vault server.');
     const prepared=await page.evaluate(()=>{
+      if(innerWidth<768)openTradePicker('B');
       if(!document.getElementById('setup').classList.contains('hidden')){
         document.getElementById('loadRostersBtn').click();
       }
@@ -77,6 +78,11 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       return {A:a.teamName,B:b.teamName};
     });
     if(prepared.error)errors.push(prepared.error);
+    if(!prepared.error&&width<600){
+      await page.evaluate(()=>closeTradePicker());
+      await page.waitForFunction(()=>document.body.dataset.tradePhoneView==='offer',{timeout:5000}).catch(()=>{});
+      await delay(250);
+    }
     if(!errors.length){
       const search=await page.evaluate(()=>{
         const a=document.getElementById('rosterSearchA'),b=document.getElementById('rosterSearchB');
@@ -205,7 +211,8 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       }
       // Overview stays concise; Pricing is a first-class tab with full evidence.
       await page.evaluate(()=>tradeTab('verdict'));
-      await page.waitForSelector('#pricingShortcut',{visible:true,timeout:10000});
+      if(width<768) await page.waitForSelector('[data-strategic-bar="Overall"]',{visible:true,timeout:10000});
+      else await page.waitForSelector('#pricingShortcut',{visible:true,timeout:10000});
       const initialAdvanced=await page.evaluate(()=>({
         visible:!!document.getElementById('tradeDecisionLens')?.getClientRects().length,
         answer:document.getElementById('verdictExplanation').innerText.includes('Why it matters:') && !!(document.getElementById('forYou').compareDocumentPosition(document.querySelector('[data-strategic-bar="Overall"]')) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(document.querySelector('[data-strategic-bar="Timeline"]').compareDocumentPosition(document.getElementById('verdictExplanation')) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -239,15 +246,24 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       }));
       if(expanded.tab!=='details'||expanded.selected!=='true'||!expanded.visible||!expanded.evidence||expanded.unchanged!==packageBefore||expanded.wide>1)errors.push('Pricing tab failed or mutated trade: '+JSON.stringify(expanded));
       await page.evaluate(()=>tradeTab('verdict'));
-      await page.$eval('#pricingShortcut',el=>{el.focus({preventScroll:true});});
-      await page.keyboard.press('Enter');
+      if(width>=768){
+        await page.$eval('#pricingShortcut',el=>{el.focus({preventScroll:true});});
+        await page.keyboard.press('Enter');
+      }else{
+        await page.$eval('#tradeTabs [data-tt="details"]',el=>el.focus({preventScroll:true}));
+        await page.keyboard.press('Enter'); await delay(150);
+      }
       const shortcut=await page.evaluate(()=>({tab:document.getElementById('tradeBar').dataset.tab,visible:!!document.getElementById('tradeDecisionLens')?.getClientRects().length,unchanged:JSON.stringify({A:[...selectedA],B:[...selectedB]})}));
       if(shortcut.tab!=='details'||!shortcut.visible||shortcut.unchanged!==packageBefore)errors.push('Pricing shortcut keyboard activation failed: '+JSON.stringify(shortcut));
-      const compareVisible=await page.evaluate(()=>!!document.getElementById('siteStatus')?.getClientRects().length && [...document.querySelectorAll('.trade-provider-links a')].length===3 && !!document.getElementById('tradePackage')?.getClientRects().length);
+      const compareVisible=await page.evaluate(phone=>phone
+        ? !!document.getElementById('tradePackage')?.getClientRects().length && !!document.querySelector('#tradeTabs [data-tt="details"]')?.getClientRects().length
+        : !!document.getElementById('siteStatus')?.getClientRects().length && [...document.querySelectorAll('.trade-provider-links a')].length===3 && !!document.getElementById('tradePackage')?.getClientRects().length, width<768);
       if(!compareVisible)errors.push('other calculator results or selected offer not accessible in pricing');
       await page.evaluate(()=>tradeTab('verdict'));
-      const layout=await page.evaluate(()=>{const a=document.getElementById('tradeBar').getBoundingClientRect(),r1=document.getElementById('rosterPanelA').getBoundingClientRect(),r2=document.getElementById('rosterPanelB').getBoundingClientRect(),grades=document.querySelector('.trade-grade-bars').getBoundingClientRect(),sites=document.getElementById('siteStatus').getBoundingClientRect();return {analysisAbove:a.bottom<=r1.top+1&&a.bottom<=r2.top+1,grouped:innerWidth<1024||(grades.right<=sites.left+1&&Math.abs(grades.top-sites.top)<45),rosters:innerWidth<768||(r1.right<=r2.left+1&&Math.abs(r1.top-r2.top)<2&&r1.width>0&&r2.width>0),wide:document.documentElement.scrollWidth-innerWidth,physicalWidth:visualViewport.width,layoutWidth:innerWidth};});
-      if(!layout.analysisAbove||!layout.grouped||!layout.rosters||layout.wide>1||Math.abs(layout.physicalWidth-layout.layoutWidth)>1)errors.push('workspace layout: '+JSON.stringify(layout));
+      const layout=await page.evaluate(()=>{const a=document.getElementById('tradeBar').getBoundingClientRect(),r1=document.getElementById('rosterPanelA').getBoundingClientRect(),r2=document.getElementById('rosterPanelB').getBoundingClientRect(),grades=document.querySelector('.trade-grade-bars').getBoundingClientRect(),sites=document.getElementById('siteStatus').getBoundingClientRect();return {packages:!!document.getElementById('tradePackage')?.getClientRects().length,analysisAbove:a.bottom<=r1.top+1&&a.bottom<=r2.top+1,grouped:innerWidth<1024||(grades.right<=sites.left+1&&Math.abs(grades.top-sites.top)<45),rosters:innerWidth<768||(r1.right<=r2.left+1&&Math.abs(r1.top-r2.top)<2&&r1.width>0&&r2.width>0),wide:document.documentElement.scrollWidth-innerWidth,physicalWidth:visualViewport.width,layoutWidth:innerWidth};});
+      if(width<768){
+        if(!layout.packages||layout.wide>1||Math.abs(layout.physicalWidth-layout.layoutWidth)>1)errors.push('phone workspace layout: '+JSON.stringify(layout));
+      }else if(!layout.analysisAbove||!layout.grouped||!layout.rosters||layout.wide>1||Math.abs(layout.physicalWidth-layout.layoutWidth)>1)errors.push('workspace layout: '+JSON.stringify(layout));
       await page.evaluate(()=>tradeTab('verdict'));
       if(width>=1024){
         const sizing=await page.evaluate(()=>{

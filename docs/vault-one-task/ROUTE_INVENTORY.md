@@ -75,7 +75,7 @@ Taps = actions beyond opening the route needed to see the first useful answer (0
 | `proof.html` | 900px (1.1×) | 900px (1.1×) | 1023 / 844 / 844 px | How We Grade | Current pricing: what we actually know S… (top 187px) | 0 taps / 0px |
 | `status.html` | 2058px (2.4×) | 1098px (1.3×) | 1203 / 1026 / 1818 px | Refresh counts | CHECK PASSED. PLAYER PRICES 464 16 hours… (top 218px) | 0 taps / 0px |
 | `team-analyzer.html` | 5229px (6.2×) | 964px (1.1×) | 1086 / 966 / 3401 px | Team | Skat Pack @Skat Pack · #1 of 10 in value… (top 252px) | 0 taps / 0px |
-| `today.html` | 6011px (7.1×) | 1045px (1.2×) | 1080 / 1014 / 3234 px | Full season | TEAM RECORD 9-4-1 5th place · 489.0 PPG … (top 170px) | 0 taps / 0px |
+| `today.html` | 6011px (7.1×) | 1028px (1.2×) | 1063 / 997 / 3234 px | Full season | TEAM RECORD 9-4-1 5th place · 489.0 PPG … (top 164px) | 0 taps / 0px |
 | `trade.html` | 6380px (7.6×) | 844px (1×) | 844 / 844 / 2642 px | Paste a trade | Add your assets Choose a trade partner C… (top 291px) | 0 taps / 0px |
 | `trade_database.html` | 5286px (6.3×) | 1655px (2×) | 1790 / 1655 / 3830 px | Trades | Has Any QB RB WR TE Pick Best piece Any … (top 354px) | 0 taps / 0px |
 | `trade_grades.html` | 2443px (2.9×) | 1353px (1.6×) | 1533 / 1334 / 1407 px | All trades | Nov 10, 2026 Unfair 62% off › Skat Pack … (top 793px) | — taps / 29px |

@@ -2,21 +2,21 @@
   "engine": "chromium",
   "width": 390,
   "height": 844,
-  "generatedAt": "2027-01-02T07:50:51.296Z",
+  "generatedAt": "2027-01-02T08:39:12.540Z",
   "method": "Landing state at 390x844 with the deterministic fixture. primary = first visible main action (primary destination, gold button, search field, then first control). answer = first visible task answer block. scrollNeededPx is the distance to bring that element clear of the fixed bottom navigation (viewport bottom minus 80px). tapsToAnswer is 0 when the answer/primary action is visible on arrival.",
   "routes": {
     "today.html": {
       "title": "Your Team Today — The Vault",
-      "height": 1045,
-      "screens": 1.24,
+      "height": 1028,
+      "screens": 1.22,
       "h1": "Skat Pack",
       "primary": {
         "text": "Full season",
         "tag": "button",
         "id": null,
-        "top": 411,
+        "top": 401,
         "height": 44,
-        "left": 197,
+        "left": 199,
         "width": 87,
         "inFirstScreen": true,
         "scrollNeededPx": 0
@@ -25,7 +25,7 @@
         "text": "TEAM RECORD 9-4-1 5th place · 489.0 PPG ROSTER VALUE 120,060 1st of 10 POINTS SCORED 6,847 489.0 PPG · 14 regu",
         "id": "tiles",
         "selector": "#tiles",
-        "top": 170,
+        "top": 164,
         "height": 201,
         "left": 12,
         "width": 366,
@@ -549,7 +549,7 @@
         "scrollNeededPx": 0
       },
       "answer": {
-        "text": "CHECK PASSED. PLAYER PRICES 464 16 hours ago CHECK PASSED. PROJECTIONS 3,119 1 hour ago RECENT TRADES 60,000 S",
+        "text": "CHECK PASSED. PLAYER PRICES 464 17 hours ago CHECK PASSED. PROJECTIONS 3,119 2 hours ago RECENT TRADES 60,000 ",
         "id": "healthOverview",
         "selector": "#healthOverview",
         "top": 218,
