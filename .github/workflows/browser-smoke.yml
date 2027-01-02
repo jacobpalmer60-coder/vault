@@ -46,6 +46,8 @@ on:
       - scripts/check-vault451-browser.cjs
       - scripts/check-vault46-browser.cjs
       - scripts/check-trade-back-browser.cjs
+      - scripts/check-vault-phone-redesign.cjs
+      - vault-ds.css
       - scripts/lib-browser-error-filter.cjs
       - scripts/check-browser-error-filter.cjs
       - scripts/lib-vault-browser-fixture.cjs
@@ -78,6 +80,9 @@ jobs:
       - name: Test phone, tablet and desktop viewport behavior
         if: inputs.webkit_only != true
         run: node scripts/check-browser-ui.cjs
+      - name: Test four-tab mobile redesign and desktop regression
+        if: inputs.webkit_only != true
+        run: node scripts/check-vault-phone-redesign.cjs chromium
       - name: Test diagnostics, archives and calculator isolation
         if: inputs.webkit_only != true
         run: node scripts/check-phase-two-browser.cjs
@@ -119,3 +124,16 @@ jobs:
           name: vault-browser-smoke-screenshots
           path: browser-smoke-artifacts/
           if-no-files-found: ignore
+
+  mobile-webkit:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps webkit
+      - run: node scripts/check-vault-phone-redesign.cjs webkit
